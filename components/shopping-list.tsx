@@ -3,19 +3,23 @@ import {ShoppingCategorySelect} from '@/components/category-creator';
 import {apiFetch} from '@/lib/google-transport';
 import {useAppBack} from '@/components/app-back';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
-import {ListPlus,Check,ChevronDown,LoaderCircle,Pencil,Plus,Search,ShoppingCart,Trash2,X} from 'lucide-react';
-import {allShoppingCategories,shoppingName,type ShoppingAction,type ShoppingCategory,type ShoppingProduct,type ShoppingSnapshot} from '@/lib/shopping';
+import {ListPlus,Check,ChevronDown,LoaderCircle,MessageSquare,Pencil,Plus,Search,ShoppingCart,Trash2,X} from 'lucide-react';
+import {allShoppingCategories,SHOPPING_NOTE_MAX_LENGTH,shoppingName,type ShoppingAction,type ShoppingCategory,type ShoppingProduct,type ShoppingSnapshot} from '@/lib/shopping';
 import {confirmShoppingAddition} from '@/lib/shopping-addition';
 import {ALL_SHOPPING_PRODUCTS,shoppingCategoryProducts} from '@/lib/shopping-category-products';
 import {ShoppingPhotoImport} from '@/components/shopping-photo-import';
 import {ShoppingDefaults} from '@/components/shopping-defaults';
 import {ShoppingMutations,acceptShoppingMutation} from '@/lib/shopping-mutations';
 
+type NoteEditor={productId:string;original:string;value:string};
+
 export function ShoppingList({person,onSavingChange}:{person:string;onSavingChange:(saving:boolean)=>void}){
  const [snapshot,setSnapshot]=useState<ShoppingSnapshot|null>(null),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState('');
  const [name,setName]=useState(''),[category,setCategory]=useState<ShoppingCategory>(ALL_SHOPPING_PRODUCTS),[quantity,setQuantity]=useState(''),[adding,setAdding]=useState(false),[showAdd,setShowAdd]=useState(false);
  const [search,setSearch]=useState(''),[filter,setFilter]=useState(''),[clearConfirm,setClearConfirm]=useState(false),[moving,setMoving]=useState<string|null>(null);
  const [selectedProductId,setSelectedProductId]=useState<string|null>(null);
+ const [note,setNote]=useState('');
+ const [noteEditor,setNoteEditor]=useState<NoteEditor|null>(null),[savingNote,setSavingNote]=useState(false);
  const snapshotRef=useRef(snapshot),pending=useRef(false),version=useRef(0),mounted=useRef(true),flight=useRef<AbortController|null>(null);
  snapshotRef.current=snapshot;
  const queue=useRef<ShoppingMutations|null>(null);
@@ -59,18 +63,37 @@ export function ShoppingList({person,onSavingChange}:{person:string;onSavingChan
   }
  };
  const submit=async(event:FormEvent)=>{
-  event.preventDefault();if(adding)return;setAdding(true);const submitted=name,submittedQuantity=quantity;
+  event.preventDefault();if(adding)return;setAdding(true);const submitted=name,submittedQuantity=quantity,submittedNote=note;
   const allProducts=category===ALL_SHOPPING_PRODUCTS;
   const products=snapshotRef.current?.shopping.products||[];
   const product=products.find(p=>p.id===selectedProductId)
    ||products.find(p=>(allProducts||p.category===category)&&shoppingName(p.name)===shoppingName(name));
   const ok=await act(product
-   ?{type:'shopping_add',productId:product.id,quantity}
-   :{type:'shopping_add',name,category:allProducts?'general':category,quantity,rememberCategory:!allProducts});
-  if(mounted.current){if(ok){setName(value=>value===submitted?'':value);setQuantity(value=>value===submittedQuantity?'':value);setSelectedProductId(value=>value===selectedProductId?null:value);}setAdding(false);}
+   ?{type:'shopping_add',productId:product.id,quantity,note}
+   :{type:'shopping_add',name,category:allProducts?'general':category,quantity,note,rememberCategory:!allProducts});
+  if(mounted.current){if(ok){setName(value=>value===submitted?'':value);setQuantity(value=>value===submittedQuantity?'':value);setNote(value=>value===submittedNote?'':value);setSelectedProductId(value=>value===selectedProductId?null:value);}setAdding(false);}
+ };
+ const saveNote=async(value:string)=>{
+  if(!noteEditor||savingNote)return;
+  const current=snapshotRef.current?.shopping.items.find(item=>item.productId===noteEditor.productId);
+  if(!current||(current.note||'')!==noteEditor.original){
+   setError('הפריט או ההערה השתנו. יש לפתוח מחדש את עריכת ההערה.');
+   return;
+  }
+  setSavingNote(true);
+  const ok=await act({type:'shopping_note',productId:noteEditor.productId,note:value});
+  if(mounted.current){
+   if(ok)setNoteEditor(null);
+   setSavingNote(false);
+  }
  };
  useAppBack(showAdd,1,()=>setShowAdd(false),adding);
  useAppBack(!!moving||clearConfirm,2,()=>{if(clearConfirm)setClearConfirm(false);else setMoving(null);});
+ const editingNoteId=noteEditor?.productId;
+ useEffect(()=>{
+  if(editingNoteId&&!snapshot?.shopping.items.some(item=>item.productId===editingNoteId))setNoteEditor(null);
+ },[editingNoteId,snapshot]);
+ useAppBack(!!noteEditor,3,()=>setNoteEditor(null),savingNote);
  const shoppingCategories=allShoppingCategories(snapshot?.shopping);
  const createCategory=(id:string,label:string)=>act({type:'shopping_category_add',id,label});
  const data=snapshot?.shopping,products=data?.products||[],items=data?.items||[];
@@ -81,8 +104,30 @@ export function ShoppingList({person,onSavingChange}:{person:string;onSavingChan
  const moveButton=(product:ShoppingProduct,scope='active')=><button className="shopping-remove" type="button" aria-label={`שינוי קטגוריה של ${product.name}`} aria-expanded={moving===`${scope}:${product.id}`} onClick={()=>setMoving(moving===`${scope}:${product.id}`?null:`${scope}:${product.id}`)}><Pencil size={16}/></button>;
  const defaultButton=(product:ShoppingProduct)=>{const selected=data?.defaultProductIds?.includes(product.id)||false;return <button className={`shopping-remove shopping-default-pin ${selected?'is-pinned':''}`} type="button" aria-pressed={selected} aria-label={`${selected?'הסרת':'הוספת'} ${product.name} ${selected?'מהרשימה':'לרשימה'} הקבועה`} title={selected?'הסרה מהרשימה הקבועה':'הוספה לרשימה הקבועה'} onClick={()=>void act({type:selected?'shopping_default_remove':'shopping_default_save',name:product.name,category:product.category},true)}><ListPlus size={19}/></button>;};
  const renderItem=(product:ShoppingProduct,item:typeof items[number])=><li className={`shopping-row ${item.bought?'is-bought':''}`} key={product.id}>
-  <label className="shopping-check"><input type="checkbox" checked={item.bought} onChange={e=>void act({type:'shopping_toggle',productId:product.id,bought:e.target.checked})}/><span className="shopping-checkmark" aria-hidden="true">{item.bought&&<Check size={20}/>}</span><span className="shopping-item-copy"><strong>{product.name}</strong>{item.quantity&&<small>{item.quantity}</small>}<small className="shopping-added-by">{item.added_by?`נוסף על ידי ${item.added_by}`:item.updated_by?`עדכון אחרון: ${item.updated_by}`:"מי שהוסיף לא תועד"}</small></span><span className="sr-only">{item.bought?' — נקנה, ביטול הסימון יחזיר לרשימה':' — סימון כנקנה'}</span></label>
+  <label className="shopping-check"><input type="checkbox" checked={item.bought} onChange={e=>void act({type:'shopping_toggle',productId:product.id,bought:e.target.checked})}/><span className="shopping-checkmark" aria-hidden="true">{item.bought&&<Check size={20}/>}</span><span className="shopping-item-copy"><strong>{product.name}</strong>{item.note&&<small className="shopping-item-note" dir="auto">{item.note}</small>}{item.quantity&&<small>{item.quantity}</small>}<small className="shopping-added-by">{item.added_by?`נוסף על ידי ${item.added_by}`:item.updated_by?`עדכון אחרון: ${item.updated_by}`:"מי שהוסיף לא תועד"}</small></span><span className="sr-only">{item.bought?' — נקנה, ביטול הסימון יחזיר לרשימה':' — סימון כנקנה'}</span></label>
+  <button
+   className={`shopping-remove shopping-note-button ${item.note?'has-note':''}`}
+   type="button"
+   aria-label={`${item.note?'עריכת':'הוספת'} הערה ל${product.name}`}
+   aria-expanded={noteEditor?.productId===product.id}
+   disabled={savingNote}
+   onClick={()=>{
+    setMoving(null);
+    setNoteEditor(noteEditor?.productId===product.id?null:{productId:product.id,original:item.note||'',value:item.note||''});
+   }}
+  ><MessageSquare size={18}/></button>
   {moveButton(product)}<button className="shopping-remove" type="button" aria-label={`הסרת ${product.name} מהרשימה`} onClick={()=>void act({type:'shopping_remove',productId:product.id})}><X size={17}/></button>{defaultButton(product)}{categoryEditor(product)}
+  {noteEditor?.productId===product.id&&<form className="shopping-form shopping-note-editor" onSubmit={event=>{event.preventDefault();void saveNote(noteEditor.value);}}>
+   <label>הערה ל{product.name}
+    <textarea autoFocus dir="auto" rows={2} value={noteEditor.value} maxLength={SHOPPING_NOTE_MAX_LENGTH} disabled={savingNote}
+     onChange={event=>setNoteEditor({...noteEditor,value:event.target.value})}/>
+   </label>
+   <div className="shopping-note-actions">
+    <button type="submit" disabled={savingNote||noteEditor.value.trim()===noteEditor.original}>שמירה</button>
+    {item.note&&<button type="button" disabled={savingNote} onClick={()=>void saveNote('')}>מחיקת הערה</button>}
+    <button type="button" disabled={savingNote} onClick={()=>setNoteEditor(null)}>ביטול</button>
+   </div>
+  </form>}
  </li>;
  return <section className="shopping" aria-label="רשימת קניות">
   <header className="shopping-compact-header"><h1>רשימת קניות{snapshot&&<span className="shopping-count" aria-label={`${remaining.length} מוצרים לקנייה`}>{remaining.length}</span>}</h1>{person&&snapshot&&<button type="button" className="shopping-add-trigger" aria-expanded={showAdd} aria-controls="shopping-add-panel" onClick={()=>{if(!showAdd){setCategory(ALL_SHOPPING_PRODUCTS);setSelectedProductId(null);}setShowAdd(!showAdd);}}>{showAdd?<X size={19}/>:<Plus size={19}/>} {showAdd?'סגירה':'הוספה'}</button>}</header>
@@ -109,6 +154,9 @@ export function ShoppingList({person,onSavingChange}:{person:string;onSavingChan
      <ShoppingDefaults categories={shoppingCategories} onCreateCategory={createCategory} pending={saving} saveError={error} products={products} defaultProductIds={data?.defaultProductIds||[]} onSave={product=>act({type:'shopping_default_save',...product},true)} onRemove={name=>act({type:'shopping_default_remove',name},true)} onAdd={items=>act({type:'shopping_import',items,skipExisting:true},true)}/>
      <form onSubmit={submit} className="shopping-form"><label>שם המוצר<input autoFocus autoComplete="off" value={name} onChange={e=>{setName(e.target.value);setSelectedProductId(null);}} maxLength={100} required placeholder="שם המוצר"/></label>
       <div className="shopping-form-pair"><label>קטגוריה<ShoppingCategorySelect value={category} onChange={value=>{setCategory(value);setSelectedProductId(null);}} categories={{[ALL_SHOPPING_PRODUCTS]:'הכל',...shoppingCategories}} onCreate={createCategory} disabled={saving}/></label><label>כמות <small>(לא חובה)</small><input value={quantity} onChange={e=>setQuantity(e.target.value)} maxLength={60} placeholder={'כמות'}/></label></div>
+      <label>הערה לקנייה זו <small>(לא חובה)</small>
+       <textarea dir="auto" rows={2} value={note} onChange={event=>setNote(event.target.value)} maxLength={SHOPPING_NOTE_MAX_LENGTH}/>
+      </label>
       <section className="shopping-category-products" aria-label="הצעות מהמאגר">
        {categoryProducts.length?<ul>{categoryProducts.map(product=><li key={product.id}><button type="button" aria-pressed={selectedProductId===product.id} onClick={()=>{setName(product.name);setSelectedProductId(product.id);}}>{product.name}</button></li>)}</ul>:<p className="shopping-hint" role="status">{name.trim()?'לא נמצאו מוצרים מתאימים':'אין מוצרים להצגה'}</p>}
       </section>
