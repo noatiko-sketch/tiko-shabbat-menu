@@ -52,3 +52,13 @@
 .shopping-category-products button{min-height:44px;max-width:100%;padding:8px 12px;border:1px solid #cbd5be;border-radius:9px;background:#f1f1e5;color:#244c36;font:inherit;text-align:start;overflow-wrap:anywhere}
 .shopping-category-products button[aria-pressed=true]{background:#315c40;color:#fffdf8}
 .shopping-category-products button:focus-visible{outline:3px solid #758c65;outline-offset:2px}
+
+.shopping-item-copy .shopping-item-note{color:#315a3b;line-height:1.45;white-space:pre-wrap}
+.shopping-note-button.has-note{color:#315c40;background:#e5eed9}
+.shopping-form textarea{width:100%;min-height:60px;resize:vertical;padding:10px 12px;background:#fffdf8;color:#244c36;border:1px solid #cbd5be;border-radius:9px;font-size:15px}
+.shopping-note-editor{flex-basis:100%;padding-bottom:12px}
+.shopping-note-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.shopping-note-actions button{min-height:44px;padding:6px 12px;border:1px solid #cbd5be;border-radius:8px;background:#fffdf8;color:#315c40;font-size:13px}
+.shopping-note-actions button:disabled{opacity:.55}
+.shopping-note-actions button[type=submit]{background:#315c40;color:#fffdf8}
+@media(max-width:400px){.shopping-row{column-gap:2px}.shopping-check{gap:8px}}

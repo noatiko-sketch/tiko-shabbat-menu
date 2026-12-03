@@ -6,12 +6,13 @@ export const shoppingCategories = {
  dairy:'מוצרי חלב', fresh:'דגים, בשר ועוף טריים', water:'מים', frozen:'קפואים', canned:'שימורים', general:'כללי',
 } as const;
 export type ShoppingCategory = string;
+export const SHOPPING_NOTE_MAX_LENGTH=300;
 export const allShoppingCategories=(state?:Pick<ShoppingState,'categories'>):Record<string,string>=>({...shoppingCategories,...state?.categories});
 export type ShoppingProduct = {id:string;name:string;category:ShoppingCategory};
-export type ShoppingItem = {productId:string;quantity:string;bought:boolean;added_by?:string;updated_by:string;updated_at:string};
+export type ShoppingItem = {productId:string;quantity:string;note?:string;bought:boolean;added_by?:string;updated_by:string;updated_at:string};
 export type ShoppingState = {revision:number;categories?:Record<string,string>;defaultProductIds?:string[];hiddenDefaults?:string[];products:ShoppingProduct[];items:ShoppingItem[];receipts:{id:string;actor:string}[]};
 export type ShoppingImportItem = {name:string;category:ShoppingCategory;quantity:string};
-export type ShoppingAction = {type:'shopping_category_add'|'shopping_add'|'shopping_toggle'|'shopping_remove'|'shopping_clear_bought'|'shopping_recategorize'|'shopping_import'|'shopping_default_save'|'shopping_default_remove';mutationId:string;revision?:number;id?:string;label?:string;productId?:string;rememberCategory?:boolean;skipExisting?:boolean;name?:string;category?:string;quantity?:string;bought?:boolean;items?:ShoppingImportItem[]};
+export type ShoppingAction = {type:'shopping_category_add'|'shopping_add'|'shopping_note'|'shopping_toggle'|'shopping_remove'|'shopping_clear_bought'|'shopping_recategorize'|'shopping_import'|'shopping_default_save'|'shopping_default_remove';mutationId:string;revision?:number;id?:string;label?:string;productId?:string;rememberCategory?:boolean;skipExisting?:boolean;name?:string;category?:string;quantity?:string;note?:string;bought?:boolean;items?:ShoppingImportItem[]};
 export type ShoppingSnapshot = {status:'ready';storage:'google-drive';state_id:string;shopping:ShoppingState};
 export class ShoppingError extends Error {status:number;constructor(message:string,status=400){super(message);this.status=status;}}
 const shoppingCheck=(ok:unknown,message:string,status=400)=>{if(!ok)throw new ShoppingError(message,status);};
@@ -76,14 +77,22 @@ export function editShopping(source:ShoppingState,action:ShoppingAction,actor:st
   }
   shoppingCheck(product,'המוצר אינו במאגר. יש לרענן את הרשימה.');
   shoppingCheck(action.quantity===undefined||typeof action.quantity==='string'&&action.quantity.length<=60,'כמות ארוכה מדי — עד 60 תווים.');
+  shoppingCheck(action.note===undefined||typeof action.note==='string'&&action.note.length<=SHOPPING_NOTE_MAX_LENGTH,'יש לכתוב הערה עד 300 תווים.');
   const item=s.items.find(i=>i.productId===product!.id);
   const quantity=action.quantity?.trim()??item?.quantity??'';
   if(item){
    // A bought item added again is a new request; pending duplicates keep their requester.
    if(item.bought)item.added_by=actor;
+   if(!item.note&&action.note?.trim())item.note=action.note.trim();
    Object.assign(item,{quantity,bought:false,updated_by:actor,updated_at:now});
   }
-  else {shoppingCheck(s.items.length<500,'אפשר להוסיף עד 500 מוצרים לרשימה.');s.items.push({productId:product!.id,quantity,bought:false,added_by:actor,updated_by:actor,updated_at:now});}
+  else {shoppingCheck(s.items.length<500,'אפשר להוסיף עד 500 מוצרים לרשימה.');s.items.push({productId:product!.id,quantity,...(action.note?.trim()?{note:action.note.trim()}:{}),bought:false,added_by:actor,updated_by:actor,updated_at:now});}
+ }else if(action.type==='shopping_note'){
+  const item=s.items.find(i=>i.productId===action.productId);shoppingCheck(item,'המוצר כבר הוסר מהרשימה.');
+  shoppingCheck(typeof action.note==='string'&&action.note.length<=SHOPPING_NOTE_MAX_LENGTH,'יש לכתוב הערה עד 300 תווים.');
+  const note=action.note!.trim();
+  // Keep the purchase timestamp used by the weekly cleanup.
+  if(note)item!.note=note;else delete item!.note;
  }else if(action.type==='shopping_toggle'||action.type==='shopping_remove'){
   const item=s.items.find(i=>i.productId===action.productId);shoppingCheck(item,'המוצר כבר הוסר מהרשימה. יש לרענן.');
   if(action.type==='shopping_toggle'){

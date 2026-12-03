@@ -27,6 +27,26 @@ test('new products are learned once, quantities persist, and the catalog survive
  s=apply(s,{type:'shopping_add',productId:id});assert.equal(s.shopping.items[0].productId,id);
  assert.deepEqual(s.unknown,original.unknown);assert.deepEqual(s.deliveries,original.deliveries);assert.deepEqual(s.menu_drafts,original.menu_drafts);
 });
+test('notes belong to the current shopping item and survive duplicate additions',()=>{
+ let s=apply(state(),{type:'shopping_add',name:'טונה',category:'canned',note:'  לקמפינג  '});
+ const productId=s.shopping.products[0].id;
+ assert.equal(s.shopping.items[0].note,'לקמפינג');
+ assert.equal(s.shopping.products[0].note,undefined);
+ s=apply(s,{type:'shopping_add',productId,note:'הערה אחרת'});
+ s=apply(s,{type:'shopping_import',items:[{name:'טונה',category:'canned',quantity:'3'}]});
+ assert.equal(s.shopping.items[0].note,'לקמפינג');
+ assert.equal(s.shopping.items[0].quantity,'3');
+ s=apply(s,{type:'shopping_note',productId,note:'לפיקניק'},'נעה');
+ assert.equal(shoppingSnapshot(s).shopping.items[0].note,'לפיקניק');
+ s=apply(s,{type:'shopping_note',productId,note:'  '});
+ assert.equal(Object.hasOwn(s.shopping.items[0],'note'),false);
+ s=apply(s,{type:'shopping_note',productId,note:'בלי שמן'});
+ s=apply(s,{type:'shopping_remove',productId});
+ s=apply(s,{type:'shopping_add',productId});
+ assert.equal(s.shopping.items[0].note,undefined);
+ assert.throws(()=>apply(s,{type:'shopping_note',productId,note:'x'.repeat(301)}));
+});
+
 test('bought items can be undone; clearing bought items preserves missing items and all catalog products',()=>{
  let s=add(add(state()),'חלב','dairy','2');const [tomato,milk]=s.shopping.products;
  s=apply(s,{type:'shopping_toggle',productId:tomato.id,bought:true});assert.equal(s.shopping.items[0].updated_by,'אבא');
@@ -97,7 +117,7 @@ function bridge(initial){
  let live=structuredClone(initial),held=false;const counts={reads:0,writes:0};
  const sandbox={console,Date,PropertiesService:{getScriptProperties:()=>({getProperty:()=> 't'.repeat(48)})},ContentService:{MimeType:{JSON:'json'},createTextOutput:text=>({setMimeType:()=>JSON.parse(text)})},DriveApp:{getFileById:()=>({getBlob:()=>{counts.reads++;return {getDataAsString:()=>JSON.stringify(live)};},setContent:text=>{assert.ok(held);counts.writes++;live=JSON.parse(text);}})},LockService:{getScriptLock:()=>({tryLock:()=>{held=true;return true;},releaseLock:()=>held=false})}};
  vm.runInNewContext(readFileSync(new URL('../google/Code.gs',import.meta.url),'utf8'),sandbox);
- return {counts,live:()=>live,post:body=>sandbox.doPost({postData:{contents:JSON.stringify({token:'t'.repeat(48),actor:'אבא',...body})}})};
+ return {counts,live:()=>live,pages:request=>sandbox.pagesRequest(request,'t'.repeat(48)),post:body=>sandbox.doPost({postData:{contents:JSON.stringify({token:'t'.repeat(48),actor:'אבא',...body})}})};
 }
 test('bundled Apps Script reads without menu writes, locks writes, rejects stale data, and preserves the family file',()=>{
  const original=state(),h=bridge(original);assert.equal(h.post({type:'shopping_snapshot'}).shopping.revision,0);assert.equal(h.counts.writes,0);
@@ -109,6 +129,19 @@ test('bundled Apps Script reads without menu writes, locks writes, rejects stale
  assert.equal(h.post({...a,token:'wrong'}).http_status,401);
  assert.deepEqual(h.live().unknown,original.unknown);assert.deepEqual(h.live().menu_drafts,{});
 });
+test('the Google frontend bridge saves note edits and shares them with another profile',()=>{
+ const h=bridge(state());
+ const pages=(actor,method,fields)=>h.pages({resource:'shopping',method,actor,action:fields});
+ const add=pages('אבא','POST',action(state(),{type:'shopping_add',name:'חלב',category:'dairy',note:'לקפה'}));
+ assert.equal(add.status,200);
+ const productId=add.body.snapshot.shopping.items[0].productId;
+ const edit=action(h.live(),{type:'shopping_note',productId,note:'לקפה של שבת'});
+ assert.equal(pages('נעה','POST',edit).status,200);
+ assert.equal(pages('אבא','GET').body.shopping.items[0].note,'לקפה של שבת');
+ assert.equal(pages('אבא','POST',{...edit,mutationId:'conflicting-edit',note:'הערה ישנה'}).status,409);
+ assert.equal(pages('אבא','GET').body.shopping.items[0].note,'לקפה של שבת');
+});
+
 test('shopping proxy forwards identity and action to the existing Drive bridge only',async()=>{
  const h=bridge(state()),config={TIKO_BRIDGE_URL:'https://script.google.com/macros/s/test/exec',TIKO_BRIDGE_TOKEN:'t'.repeat(48)};let calls=0;
  const transport=async(url,options)=>{calls++;assert.equal(url,config.TIKO_BRIDGE_URL);return Response.json(h.post(JSON.parse(options.body)));};
