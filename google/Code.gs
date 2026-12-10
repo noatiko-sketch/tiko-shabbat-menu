@@ -237,7 +237,7 @@ var TikoPasskeys = (() => {
         verifyPasskeyAuthentication: () => verifyPasskeyAuthentication,
         verifyPasskeyRegistration: () => verifyPasskeyRegistration
     });
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_u64.js
+    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_u64.js
     var fromNumH = (n) => n / 2 ** 32 | 0;
     var fromNumL = (n) => n >>> 0;
     function setU64FromNum(view, byteOffset, n, isLE) {
@@ -246,7 +246,7 @@ var TikoPasskeys = (() => {
         view.setUint32(byteOffset, isLE ? l : h, isLE);
         view.setUint32(byteOffset + 4, isLE ? h : l, isLE);
     }
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/utils.js
+    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/utils.js
     function isBytes(a) {
         return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
     }
@@ -410,7 +410,7 @@ var TikoPasskeys = (() => {
         // Larger suffix values would need base-128 OID encoding and a different length byte.
         oid: Uint8Array.from([6, 9, 96, 134, 72, 1, 101, 3, 4, 2, suffix])
     });
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_md.js
+    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_md.js
     function Chi(a, b, c) {
         return a & b ^ ~a & c;
     }
@@ -522,7 +522,7 @@ var TikoPasskeys = (() => {
         528734635,
         1541459225
     ]);
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/sha2.js
+    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/sha2.js
     var SHA256_K = /* @__PURE__ */ Uint32Array.from([
         1116352408,
         1899447441,
@@ -684,7 +684,7 @@ var TikoPasskeys = (() => {
     };
     var sha256 = /* @__PURE__ */ createHasher(() => new _SHA256(),
     /* @__PURE__ */ oidNist(1));
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/utils.js
+    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/utils.js
     function aarray(item, title, inner = () => {
     }) {
         if (!Array.isArray(item))
@@ -866,7 +866,7 @@ var TikoPasskeys = (() => {
         iter(fields, false);
         iter(optFields, true);
     }
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/modular.js
+    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/modular.js
     var _0n2 = /* @__PURE__ */ BigInt(0);
     var _1n2 = /* @__PURE__ */ BigInt(1);
     var _2n = /* @__PURE__ */ BigInt(2);
@@ -1315,7 +1315,7 @@ var TikoPasskeys = (() => {
         const reduced = mod(num, fieldOrder - _1n2) + _1n2;
         return isLE ? numberToBytesLE(reduced, fieldLen) : numberToBytesBE(reduced, fieldLen);
     }
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/curve.js
+    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/curve.js
     var _0n3 = /* @__PURE__ */ BigInt(0);
     var _1n3 = /* @__PURE__ */ BigInt(1);
     var _4n2 = /* @__PURE__ */ BigInt(4);
@@ -1703,7 +1703,7 @@ var TikoPasskeys = (() => {
             return { secretKey, publicKey: getPublicKey(secretKey) };
         };
     }
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/hmac.js
+    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/hmac.js
     var _HMAC = class {
         constructor(hash, key) {
             __publicField(this, "oHash");
@@ -1779,7 +1779,7 @@ var TikoPasskeys = (() => {
         hmac_.create = (hash, key) => new _HMAC(hash, key);
         return hmac_;
     })();
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/der.js
+    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/der.js
     var _0n4 = /* @__PURE__ */ BigInt(0);
     var DERErr = class extends Error {
         constructor(m = "") {
@@ -1905,7 +1905,7 @@ var TikoPasskeys = (() => {
         Object.freeze(_DER._int);
         return Object.freeze(_DER);
     })();
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/weierstrass.js
+    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/weierstrass.js
     var divNearest = (num, den) => (num + (num >= 0 ? den : -den) / _2n2) / den;
     function _splitEndoScalar(k, basis, n) {
         aInRange("scalar", k, _0n5, n);
@@ -2746,7 +2746,7 @@ var TikoPasskeys = (() => {
             hash: hash_
         });
     }
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/nist.js
+    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/nist.js
     var p256_CURVE = /* @__PURE__ */ (() => ({
         p: BigInt("0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff"),
         n: BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551"),
@@ -2758,7 +2758,7 @@ var TikoPasskeys = (() => {
     }))();
     var p256_Point = /* @__PURE__ */ weierstrass(p256_CURVE);
     var p256 = /* @__PURE__ */ ecdsa(p256_Point, sha256);
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor_internal.js
+    // node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor_internal.js
     function decodeLength(data, argument, index) {
         if (argument < 24) {
             return [argument, 1];
@@ -2815,7 +2815,7 @@ var TikoPasskeys = (() => {
     var MAJOR_TYPE_MAP = 5;
     var MAJOR_TYPE_TAG = 6;
     var MAJOR_TYPE_SIMPLE_OR_FLOAT = 7;
-    // ../tiko-shabbat-menu/node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor.js
+    // node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor.js
     var CBORTag = class {
         /**
          * Wrap a value with a tag number.
