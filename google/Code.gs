@@ -64,7 +64,7 @@ function pagesRequest(request,code,session){
   }
   if(request.resource==='shopping'){
    if(request.method==='GET')action.type='shopping_snapshot';
-   if(!['shopping_snapshot','shopping_category_add','shopping_add','shopping_note','shopping_toggle','shopping_remove','shopping_clear_bought','shopping_recategorize','shopping_import','shopping_default_save','shopping_default_remove'].includes(action.type))throw {status:400,message:'פעולת קניות לא מוכרת.'};
+   if(!['shopping_snapshot','shopping_category_add','shopping_add','shopping_note','shopping_quantity','shopping_toggle','shopping_remove','shopping_clear_bought','shopping_recategorize','shopping_import','shopping_default_save','shopping_default_remove'].includes(action.type))throw {status:400,message:'פעולת קניות לא מוכרת.'};
    return {status:200,body:shoppingRequest_(action)};
   }
   if(request.resource!=='menu')throw {status:400,message:'פעולה לא מוכרת.'};
@@ -3755,6 +3755,7 @@ const shoppingCategories = {
     dairy: 'מוצרי חלב', fresh: 'דגים, בשר ועוף טריים', water: 'מים', frozen: 'קפואים', canned: 'שימורים', general: 'כללי',
 };
 const SHOPPING_NOTE_MAX_LENGTH = 300;
+const SHOPPING_QUANTITY_MAX_LENGTH = 60;
 const allShoppingCategories = (state) => ({ ...shoppingCategories, ...state?.categories });
 class ShoppingError extends Error {
     constructor(message, status = 400) { super(message); this.status = status; }
@@ -3838,7 +3839,7 @@ function editShopping(source, action, actor, now) {
                 product.category = action.category;
         }
         shoppingCheck(product, 'המוצר אינו במאגר. יש לרענן את הרשימה.');
-        shoppingCheck(action.quantity === undefined || typeof action.quantity === 'string' && action.quantity.length <= 60, 'כמות ארוכה מדי — עד 60 תווים.');
+        shoppingCheck(action.quantity === undefined || typeof action.quantity === 'string' && action.quantity.length <= SHOPPING_QUANTITY_MAX_LENGTH, 'כמות ארוכה מדי — עד 60 תווים.');
         shoppingCheck(action.note === undefined || typeof action.note === 'string' && action.note.length <= SHOPPING_NOTE_MAX_LENGTH, 'יש לכתוב הערה עד 300 תווים.');
         const item = s.items.find(i => i.productId === product.id);
         const quantity = action.quantity?.trim() ?? item?.quantity ?? '';
@@ -3865,6 +3866,13 @@ function editShopping(source, action, actor, now) {
             item.note = note;
         else
             delete item.note;
+    }
+    else if (action.type === 'shopping_quantity') {
+        const item = s.items.find(i => i.productId === action.productId);
+        shoppingCheck(item, 'המוצר כבר הוסר מהרשימה.');
+        shoppingCheck(typeof action.quantity === 'string' && action.quantity.length <= SHOPPING_QUANTITY_MAX_LENGTH, 'יש להזין כמות עד 60 תווים.');
+        // Keep the purchase timestamp used by the weekly cleanup.
+        item.quantity = action.quantity.trim();
     }
     else if (action.type === 'shopping_toggle' || action.type === 'shopping_remove') {
         const item = s.items.find(i => i.productId === action.productId);
