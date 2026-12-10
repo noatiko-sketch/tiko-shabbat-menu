@@ -1,4 +1,5 @@
 'use client';
+import {AlertDialog,AlertDialogAction,AlertDialogCancel,AlertDialogContent,AlertDialogDescription,AlertDialogFooter,AlertDialogTitle} from '@/components/ui/alert-dialog';
 import {ShoppingCategorySelect} from '@/components/category-creator';
 import {apiFetch} from '@/lib/google-transport';
 import {useAppBack} from '@/components/app-back';
@@ -17,6 +18,7 @@ export function ShoppingList({person,onSavingChange}:{person:string;onSavingChan
  const [snapshot,setSnapshot]=useState<ShoppingSnapshot|null>(null),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState('');
  const [name,setName]=useState(''),[category,setCategory]=useState<ShoppingCategory>(ALL_SHOPPING_PRODUCTS),[quantity,setQuantity]=useState(''),[adding,setAdding]=useState(false),[showAdd,setShowAdd]=useState(false);
  const [search,setSearch]=useState(''),[filter,setFilter]=useState(''),[clearConfirm,setClearConfirm]=useState(false),[moving,setMoving]=useState<string|null>(null);
+ const [catalogRemoval,setCatalogRemoval]=useState<ShoppingProduct|null>(null);
  const [selectedProductId,setSelectedProductId]=useState<string|null>(null);
  const [note,setNote]=useState('');
  const [itemEditor,setItemEditor]=useState<ItemEditor|null>(null),[savingItem,setSavingItem]=useState(false);
@@ -65,7 +67,7 @@ export function ShoppingList({person,onSavingChange}:{person:string;onSavingChan
  const submit=async(event:FormEvent)=>{
   event.preventDefault();if(adding)return;setAdding(true);const submitted=name,submittedQuantity=quantity,submittedNote=note;
   const allProducts=category===ALL_SHOPPING_PRODUCTS;
-  const products=snapshotRef.current?.shopping.products||[];
+  const products=snapshotRef.current?.shopping.products.filter(product=>!product.catalogRemoved)||[];
   const product=products.find(p=>p.id===selectedProductId)
    ||products.find(p=>(allProducts||p.category===category)&&shoppingName(p.name)===shoppingName(name));
   const ok=await act(product
@@ -92,6 +94,7 @@ export function ShoppingList({person,onSavingChange}:{person:string;onSavingChan
  };
  useAppBack(showAdd,1,()=>setShowAdd(false),adding);
  useAppBack(!!moving||clearConfirm,2,()=>{if(clearConfirm)setClearConfirm(false);else setMoving(null);});
+ useAppBack(!!catalogRemoval,4,()=>setCatalogRemoval(null));
  const editingItemId=itemEditor?.productId;
  useEffect(()=>{
   if(editingItemId&&!snapshot?.shopping.items.some(item=>item.productId===editingItemId))setItemEditor(null);
@@ -102,7 +105,8 @@ export function ShoppingList({person,onSavingChange}:{person:string;onSavingChan
  const data=snapshot?.shopping,products=data?.products||[],items=data?.items||[];
  const categoryProducts=showAdd?shoppingCategoryProducts(products,category,name):[];
  const remaining=items.filter(i=>!i.bought),bought=items.filter(i=>i.bought),byId=new Map(products.map(p=>[p.id,p]));
- const catalog=products.filter(p=>(!filter||p.category===filter)&&p.name.includes(search.trim())).sort((a,b)=>a.name.localeCompare(b.name,'he'));
+ const catalogProducts=products.filter(product=>!product.catalogRemoved);
+ const catalog=catalogProducts.filter(product=>(!filter||product.category===filter)&&product.name.includes(search.trim())).sort((a,b)=>a.name.localeCompare(b.name,'he'));
  const categorySelect=(product:ShoppingProduct,onChange:(category:ShoppingCategory)=>void,disabled=false)=><label>קטגוריה של {product.name}
   <ShoppingCategorySelect label={`קטגוריה של ${product.name}`} value={product.category} categories={shoppingCategories} onCreate={createCategory} onChange={onChange} disabled={disabled}/>
  </label>;
@@ -211,12 +215,50 @@ export function ShoppingList({person,onSavingChange}:{person:string;onSavingChan
       </section>
       <button className="shopping-primary" type="submit" disabled={adding||!name.trim()}>{adding?<LoaderCircle className="spin" size={18}/>:<Plus size={18}/>} הוספה</button>
      </form>
-     <details className="shopping-catalog"><summary>מהמאגר <span>{products.length}</span><ChevronDown size={17}/></summary>
-      {products.length===0?<p className="shopping-hint">המאגר ריק</p>:<><label className="shopping-search"><Search size={17}/><input aria-label="חיפוש מוצר במאגר" value={search} onChange={e=>setSearch(e.target.value)} placeholder="איזה מוצר להוסיף?"/></label><select aria-label="סינון המאגר לפי קטגוריה" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">כל הקטגוריות</option>{Object.entries(shoppingCategories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
-       {catalog.length===0?<p className="shopping-hint">לא נמצאו מוצרים</p>:Object.entries(shoppingCategories).map(([id,label])=>{const group=catalog.filter(p=>p.category===id);return group.length>0&&<div className="shopping-catalog-group" key={id}><h3>{label}</h3>{group.map(product=>{const active=items.find(i=>i.productId===product.id);return <div className="shopping-catalog-entry" key={product.id}><div><button type="button" onClick={()=>void act({type:'shopping_add',productId:product.id,skipExisting:true})} aria-label={`הוספת ${product.name} לרשימה`}><span>{product.name}</span>{active&&!active.bought?<small><Check size={14}/> ברשימה</small>:<Plus size={17}/>}</button>{moveButton(product)}{defaultButton(product)}</div>{categoryEditor(product)}</div>;})}</div>;})}</>}
+     <details className="shopping-catalog">
+      <summary>מהמאגר <span>{catalogProducts.length}</span><ChevronDown size={17}/></summary>
+      {catalogProducts.length===0?<p className="shopping-hint">המאגר ריק</p>:<>
+       <label className="shopping-search"><Search size={17}/><input aria-label="חיפוש מוצר במאגר" value={search} onChange={e=>setSearch(e.target.value)} placeholder="איזה מוצר להוסיף?"/></label>
+       <select aria-label="סינון המאגר לפי קטגוריה" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">כל הקטגוריות</option>{Object.entries(shoppingCategories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
+       {catalog.length===0&&<p className="shopping-hint">לא נמצאו מוצרים</p>}
+       {Object.entries(shoppingCategories).map(([id,label])=>{
+        const group=catalog.filter(product=>product.category===id);
+        return group.length>0&&<div className="shopping-catalog-group" key={id}>
+         <h3>{label}</h3>
+         {group.map(product=>{
+          const active=items.find(item=>item.productId===product.id&&!item.bought);
+          return <div className="shopping-catalog-entry" key={product.id}>
+           <div>
+            <button type="button" onClick={()=>void act({type:'shopping_add',productId:product.id,skipExisting:true})} aria-label={`הוספת ${product.name} לרשימה`}>
+             <span>{product.name}</span>{active?<small><Check size={14}/> ברשימה</small>:<Plus size={17}/>}
+            </button>
+            {moveButton(product)}{defaultButton(product)}
+            <button className="shopping-remove shopping-catalog-delete" type="button" disabled={saving}
+             title="הסרה ממאגר המוצרים" aria-label={`הסרת ${product.name} ממאגר המוצרים`}
+             onClick={()=>setCatalogRemoval(product)}><Trash2 size={17}/></button>
+           </div>
+           {categoryEditor(product)}
+          </div>;
+         })}
+        </div>;
+       })}
+      </>}
      </details>
     </aside>}</div>
    </>}
   </>}
+  <AlertDialog open={!!catalogRemoval} onOpenChange={open=>{if(!open)setCatalogRemoval(null);}}>
+   <AlertDialogContent dir="rtl">
+    <AlertDialogTitle>להסיר את {catalogRemoval?.name} ממאגר המוצרים?</AlertDialogTitle>
+    <AlertDialogDescription>אם המוצר נמצא ברשימת הקניות הנוכחית או ברשימה הקבועה, הוא יישאר בהן.</AlertDialogDescription>
+    <AlertDialogFooter>
+     <AlertDialogCancel className="min-h-11">ביטול</AlertDialogCancel>
+     <AlertDialogAction variant="destructive" className="min-h-11" disabled={saving} onClick={()=>{
+      setMoving(null);
+      if(catalogRemoval)void act({type:'shopping_catalog_remove',productId:catalogRemoval.id});
+     }}>הסרה מהמאגר</AlertDialogAction>
+    </AlertDialogFooter>
+   </AlertDialogContent>
+  </AlertDialog>
  </section>;
 }

@@ -70,3 +70,5 @@
 .shopping-icon-help ul{border:1px solid #cbd5be;border-radius:9px;background:#f6f5ec;padding:8px 12px}
 .shopping-icon-help li{display:flex;align-items:center;gap:8px;padding:4px 0}
 .shopping-icon-help svg{flex-shrink:0}
+
+.shopping-catalog-entry>div:first-child>.shopping-catalog-delete{color:#8e462c;width:44px;flex-basis:44px}
