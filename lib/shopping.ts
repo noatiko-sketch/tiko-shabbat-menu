@@ -9,11 +9,11 @@ export type ShoppingCategory = string;
 export const SHOPPING_NOTE_MAX_LENGTH=300;
 export const SHOPPING_QUANTITY_MAX_LENGTH=60;
 export const allShoppingCategories=(state?:Pick<ShoppingState,'categories'>):Record<string,string>=>({...shoppingCategories,...state?.categories});
-export type ShoppingProduct = {id:string;name:string;category:ShoppingCategory};
+export type ShoppingProduct = {id:string;name:string;category:ShoppingCategory;catalogRemoved?:true};
 export type ShoppingItem = {productId:string;quantity:string;note?:string;bought:boolean;added_by?:string;updated_by:string;updated_at:string};
 export type ShoppingState = {revision:number;categories?:Record<string,string>;defaultProductIds?:string[];hiddenDefaults?:string[];products:ShoppingProduct[];items:ShoppingItem[];receipts:{id:string;actor:string}[]};
 export type ShoppingImportItem = {name:string;category:ShoppingCategory;quantity:string};
-export type ShoppingAction = {type:'shopping_category_add'|'shopping_add'|'shopping_note'|'shopping_quantity'|'shopping_toggle'|'shopping_remove'|'shopping_clear_bought'|'shopping_recategorize'|'shopping_import'|'shopping_default_save'|'shopping_default_remove';mutationId:string;revision?:number;id?:string;label?:string;productId?:string;rememberCategory?:boolean;skipExisting?:boolean;name?:string;category?:string;quantity?:string;note?:string;bought?:boolean;items?:ShoppingImportItem[]};
+export type ShoppingAction = {type:'shopping_category_add'|'shopping_add'|'shopping_note'|'shopping_quantity'|'shopping_toggle'|'shopping_remove'|'shopping_catalog_remove'|'shopping_clear_bought'|'shopping_recategorize'|'shopping_import'|'shopping_default_save'|'shopping_default_remove';mutationId:string;revision?:number;id?:string;label?:string;productId?:string;rememberCategory?:boolean;skipExisting?:boolean;name?:string;category?:string;quantity?:string;note?:string;bought?:boolean;items?:ShoppingImportItem[]};
 export type ShoppingSnapshot = {status:'ready';storage:'google-drive';state_id:string;shopping:ShoppingState};
 export class ShoppingError extends Error {status:number;constructor(message:string,status=400){super(message);this.status=status;}}
 const shoppingCheck=(ok:unknown,message:string,status=400)=>{if(!ok)throw new ShoppingError(message,status);};
@@ -24,6 +24,12 @@ export function readShopping(state:Record<string,any>):ShoppingState {
 export function shoppingSnapshot(state:Record<string,any>):ShoppingSnapshot {
  // Mutation receipts stay on the server; clients only need the current revision.
  return {status:'ready',storage:'google-drive',state_id:'1wc9VbyXuLl9QTWVPLUYiU1vUQjz1vmZI',shopping:{...readShopping(state),receipts:[]}};
+}
+// Keep product details as long as an item or a permanent list entry references them.
+function pruneRemovedProducts(state:ShoppingState) {
+ const referenced=new Set(state.defaultProductIds);
+ for(const item of state.items)referenced.add(item.productId);
+ state.products=state.products.filter(product=>!product.catalogRemoved||referenced.has(product.id));
 }
 export function editShopping(source:ShoppingState,action:ShoppingAction,actor:string,now:string):ShoppingState {
  shoppingCheck(family.includes(actor as any),'יש לבחור פרופיל.',401);
@@ -53,8 +59,11 @@ export function editShopping(source:ShoppingState,action:ShoppingAction,actor:st
   const key=shoppingName(name);
   // Explicit membership starts empty, replacing the old inferred/seeded defaults.
   s.defaultProductIds||=[];
-  if(action.type==='shopping_default_remove'){const ids=new Set(s.products.filter(p=>shoppingName(p.name)===key).map(p=>p.id));s.defaultProductIds=s.defaultProductIds.filter(id=>!ids.has(id));}
-  else {
+  if(action.type==='shopping_default_remove'){
+   const ids=new Set(s.products.filter(p=>shoppingName(p.name)===key).map(p=>p.id));
+   s.defaultProductIds=s.defaultProductIds.filter(id=>!ids.has(id));
+   pruneRemovedProducts(s);
+  }else {
    shoppingCheck(Object.prototype.hasOwnProperty.call(allShoppingCategories(s),action.category||''),'יש לבחור קטגוריה.');
    let product=s.products.find(p=>shoppingName(p.name)===key);
    if(product)product.category=action.category as ShoppingCategory;
@@ -63,6 +72,7 @@ export function editShopping(source:ShoppingState,action:ShoppingAction,actor:st
   }
  }else if(action.type==='shopping_add'){
   let product=s.products.find(p=>p.id===action.productId);
+  if(action.productId)shoppingCheck(product&&!product.catalogRemoved,'המוצר אינו במאגר. יש לרענן את הרשימה.');
   const existing=product||s.products.find(p=>typeof action.name==='string'&&shoppingName(p.name)===shoppingName(action.name));
   if(action.skipExisting&&existing&&s.items.some(item=>item.productId===existing.id))return s;
   if(!action.productId){
@@ -75,6 +85,9 @@ export function editShopping(source:ShoppingState,action:ShoppingAction,actor:st
     shoppingCheck(s.products.length<2000,'המאגר מכיל כבר 2,000 מוצרים.');
     product={id:'p-'+action.mutationId,name,category:action.category as ShoppingCategory};s.products.push(product);
    }else if(action.rememberCategory===true)product.category=action.category as ShoppingCategory;
+   // Manual additions and photo imports learn the product again. Adding a saved
+   // permanent-list entry uses skipExisting and leaves its catalog status intact.
+   if(!action.skipExisting)delete product.catalogRemoved;
   }
   shoppingCheck(product,'המוצר אינו במאגר. יש לרענן את הרשימה.');
   shoppingCheck(action.quantity===undefined||typeof action.quantity==='string'&&action.quantity.length<=SHOPPING_QUANTITY_MAX_LENGTH,'כמות ארוכה מדי — עד 60 תווים.');
@@ -105,9 +118,19 @@ export function editShopping(source:ShoppingState,action:ShoppingAction,actor:st
   if(action.type==='shopping_toggle'){
    shoppingCheck(typeof action.bought==='boolean','סימון קנייה לא תקין.');
    Object.assign(item!,{bought:action.bought,updated_by:actor,updated_at:now});
-  }else s.items=s.items.filter(i=>i.productId!==action.productId);
- }else if(action.type==='shopping_clear_bought')s.items=s.items.filter(i=>!i.bought);
- else if(action.type==='shopping_recategorize'){
+  }else{
+   s.items=s.items.filter(i=>i.productId!==action.productId);
+   pruneRemovedProducts(s);
+  }
+ }else if(action.type==='shopping_clear_bought'){
+  s.items=s.items.filter(i=>!i.bought);
+  pruneRemovedProducts(s);
+ }else if(action.type==='shopping_catalog_remove'){
+  const product=s.products.find(p=>p.id===action.productId);
+  shoppingCheck(product&&!product.catalogRemoved,'המוצר כבר הוסר מהמאגר.',409);
+  product!.catalogRemoved=true;
+  pruneRemovedProducts(s);
+ }else if(action.type==='shopping_recategorize'){
   const product=s.products.find(p=>p.id===action.productId);shoppingCheck(product,'המוצר אינו במאגר.');
   shoppingCheck(Object.prototype.hasOwnProperty.call(allShoppingCategories(s),action.category||''),'יש לבחור קטגוריה.');
   product!.category=action.category as ShoppingCategory;
@@ -162,6 +185,7 @@ export function clearWeeklyBought(state:Record<string,any>,now:string){
   return shoppingLocalTime(item.updated_at)>=cutoff;
  });
  if(shopping.items.length===state.shopping.items.length)return false;
+ pruneRemovedProducts(shopping);
  shopping.revision++;state.shopping=shopping;
  state.shopping_bought_cleared_through=cutoff;
  return true;

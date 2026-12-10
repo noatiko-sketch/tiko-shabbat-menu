@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {shoppingAction,shoppingSnapshot,shoppingCategories} from '../lib/shopping.ts';
+import {shoppingCategoryProducts,ALL_SHOPPING_PRODUCTS} from '../lib/shopping-category-products.ts';
 import {ShoppingMutations} from '../lib/shopping-mutations.ts';
 import {proxyDriveShopping} from '../lib/drive-proxy.ts';
 import {driveAction,initializeDrive,driveSnapshot} from '../lib/drive-engine.ts';
@@ -158,6 +159,38 @@ test('quantity edits via Google update only the quantity and can clear it',()=>{
  assert.equal(post({type:'shopping_quantity',productId,quantity:'x'.repeat(61)}).status,400);
  assert.equal(post({type:'shopping_quantity',productId:'missing',quantity:'1'}).status,400);
  assert.deepEqual(h.live().shopping.items,[{...original.items[0],quantity:''}]);
+});
+test('catalog removal via Google preserves current items and permanent entries',()=>{
+ let initial=apply(state(),{type:'shopping_add',name:'שמנת מתוקה',category:'dairy',quantity:'2',note:'לקינוח'});
+ initial=apply(initial,{type:'shopping_default_save',name:'שמנת מתוקה',category:'dairy'});
+ const productId=initial.shopping.products[0].id;
+ const h=bridge(initial);
+ const post=fields=>h.pages({resource:'shopping',method:'POST',actor:'נעה',action:action(h.live(),fields)});
+ assert.equal(post({type:'shopping_catalog_remove',productId}).status,200);
+ const shopping=structuredClone(h.pages({resource:'shopping',method:'GET',actor:'אבא'}).body.shopping);
+ assert.deepEqual(shopping.items,initial.shopping.items);
+ assert.deepEqual(shopping.defaultProductIds,[productId]);
+ assert.deepEqual(shoppingCategoryProducts(shopping.products,ALL_SHOPPING_PRODUCTS,'שמנת'),[]);
+ assert.equal(post({type:'shopping_add',productId,skipExisting:true}).status,400);
+ assert.equal(post({type:'shopping_remove',productId}).status,200);
+ assert.equal(post({type:'shopping_import',skipExisting:true,items:[{name:'שמנת מתוקה',category:'dairy',quantity:''}]}).status,200);
+ assert.equal(h.live().shopping.items[0].productId,productId);
+ assert.equal(h.live().shopping.products[0].catalogRemoved,true);
+ assert.equal(post({type:'shopping_add',name:'שמנת מתוקה',category:'dairy',quantity:'3'}).status,200);
+ assert.deepEqual(shoppingCategoryProducts(h.live().shopping.products,ALL_SHOPPING_PRODUCTS,'שמנת'),initial.shopping.products);
+});
+test('removing an unreferenced catalog entry deletes it immediately or after the last item is cleared',()=>{
+ let s=add(add(state()),'טונה','canned','3');
+ const [tomato,tuna]=s.shopping.products;
+ s=apply(s,{type:'shopping_remove',productId:tomato.id});
+ s=apply(s,{type:'shopping_catalog_remove',productId:tomato.id});
+ assert.deepEqual(s.shopping.products,[tuna]);
+ s=apply(s,{type:'shopping_toggle',productId:tuna.id,bought:true});
+ s=apply(s,{type:'shopping_catalog_remove',productId:tuna.id});
+ assert.equal(s.shopping.items[0].bought,true);
+ assert.throws(()=>apply(s,{type:'shopping_catalog_remove',productId:tuna.id}),error=>error.status===409);
+ s=apply(s,{type:'shopping_clear_bought'});
+ assert.deepEqual(s.shopping.products,[]);
 });
 test('shopping proxy forwards identity and action to the existing Drive bridge only',async()=>{
  const h=bridge(state()),config={TIKO_BRIDGE_URL:'https://script.google.com/macros/s/test/exec',TIKO_BRIDGE_TOKEN:'t'.repeat(48)};let calls=0;

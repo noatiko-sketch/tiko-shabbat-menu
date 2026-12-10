@@ -64,7 +64,7 @@ function pagesRequest(request,code,session){
   }
   if(request.resource==='shopping'){
    if(request.method==='GET')action.type='shopping_snapshot';
-   if(!['shopping_snapshot','shopping_category_add','shopping_add','shopping_note','shopping_quantity','shopping_toggle','shopping_remove','shopping_clear_bought','shopping_recategorize','shopping_import','shopping_default_save','shopping_default_remove'].includes(action.type))throw {status:400,message:'פעולת קניות לא מוכרת.'};
+   if(!['shopping_snapshot','shopping_category_add','shopping_add','shopping_note','shopping_quantity','shopping_toggle','shopping_remove','shopping_catalog_remove','shopping_clear_bought','shopping_recategorize','shopping_import','shopping_default_save','shopping_default_remove'].includes(action.type))throw {status:400,message:'פעולת קניות לא מוכרת.'};
    return {status:200,body:shoppingRequest_(action)};
   }
   if(request.resource!=='menu')throw {status:400,message:'פעולה לא מוכרת.'};
@@ -237,7 +237,7 @@ var TikoPasskeys = (() => {
         verifyPasskeyAuthentication: () => verifyPasskeyAuthentication,
         verifyPasskeyRegistration: () => verifyPasskeyRegistration
     });
-    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_u64.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_u64.js
     var fromNumH = (n) => n / 2 ** 32 | 0;
     var fromNumL = (n) => n >>> 0;
     function setU64FromNum(view, byteOffset, n, isLE) {
@@ -246,7 +246,7 @@ var TikoPasskeys = (() => {
         view.setUint32(byteOffset, isLE ? l : h, isLE);
         view.setUint32(byteOffset + 4, isLE ? h : l, isLE);
     }
-    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/utils.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/utils.js
     function isBytes(a) {
         return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
     }
@@ -410,7 +410,7 @@ var TikoPasskeys = (() => {
         // Larger suffix values would need base-128 OID encoding and a different length byte.
         oid: Uint8Array.from([6, 9, 96, 134, 72, 1, 101, 3, 4, 2, suffix])
     });
-    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_md.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_md.js
     function Chi(a, b, c) {
         return a & b ^ ~a & c;
     }
@@ -522,7 +522,7 @@ var TikoPasskeys = (() => {
         528734635,
         1541459225
     ]);
-    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/sha2.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/sha2.js
     var SHA256_K = /* @__PURE__ */ Uint32Array.from([
         1116352408,
         1899447441,
@@ -684,7 +684,7 @@ var TikoPasskeys = (() => {
     };
     var sha256 = /* @__PURE__ */ createHasher(() => new _SHA256(),
     /* @__PURE__ */ oidNist(1));
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/utils.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/utils.js
     function aarray(item, title, inner = () => {
     }) {
         if (!Array.isArray(item))
@@ -866,7 +866,7 @@ var TikoPasskeys = (() => {
         iter(fields, false);
         iter(optFields, true);
     }
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/modular.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/modular.js
     var _0n2 = /* @__PURE__ */ BigInt(0);
     var _1n2 = /* @__PURE__ */ BigInt(1);
     var _2n = /* @__PURE__ */ BigInt(2);
@@ -1315,7 +1315,7 @@ var TikoPasskeys = (() => {
         const reduced = mod(num, fieldOrder - _1n2) + _1n2;
         return isLE ? numberToBytesLE(reduced, fieldLen) : numberToBytesBE(reduced, fieldLen);
     }
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/curve.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/curve.js
     var _0n3 = /* @__PURE__ */ BigInt(0);
     var _1n3 = /* @__PURE__ */ BigInt(1);
     var _4n2 = /* @__PURE__ */ BigInt(4);
@@ -1703,7 +1703,7 @@ var TikoPasskeys = (() => {
             return { secretKey, publicKey: getPublicKey(secretKey) };
         };
     }
-    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/hmac.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/hmac.js
     var _HMAC = class {
         constructor(hash, key) {
             __publicField(this, "oHash");
@@ -1779,7 +1779,7 @@ var TikoPasskeys = (() => {
         hmac_.create = (hash, key) => new _HMAC(hash, key);
         return hmac_;
     })();
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/der.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/der.js
     var _0n4 = /* @__PURE__ */ BigInt(0);
     var DERErr = class extends Error {
         constructor(m = "") {
@@ -1905,7 +1905,7 @@ var TikoPasskeys = (() => {
         Object.freeze(_DER._int);
         return Object.freeze(_DER);
     })();
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/weierstrass.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/weierstrass.js
     var divNearest = (num, den) => (num + (num >= 0 ? den : -den) / _2n2) / den;
     function _splitEndoScalar(k, basis, n) {
         aInRange("scalar", k, _0n5, n);
@@ -2746,7 +2746,7 @@ var TikoPasskeys = (() => {
             hash: hash_
         });
     }
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/nist.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/nist.js
     var p256_CURVE = /* @__PURE__ */ (() => ({
         p: BigInt("0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff"),
         n: BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551"),
@@ -2758,7 +2758,7 @@ var TikoPasskeys = (() => {
     }))();
     var p256_Point = /* @__PURE__ */ weierstrass(p256_CURVE);
     var p256 = /* @__PURE__ */ ecdsa(p256_Point, sha256);
-    // node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor_internal.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor_internal.js
     function decodeLength(data, argument, index) {
         if (argument < 24) {
             return [argument, 1];
@@ -2815,7 +2815,7 @@ var TikoPasskeys = (() => {
     var MAJOR_TYPE_MAP = 5;
     var MAJOR_TYPE_TAG = 6;
     var MAJOR_TYPE_SIMPLE_OR_FLOAT = 7;
-    // node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor.js
+    // ../tiko-shabbat-menu/node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor.js
     var CBORTag = class {
         /**
          * Wrap a value with a tag number.
@@ -3770,6 +3770,13 @@ function shoppingSnapshot(state) {
     // Mutation receipts stay on the server; clients only need the current revision.
     return { status: 'ready', storage: 'google-drive', state_id: '1wc9VbyXuLl9QTWVPLUYiU1vUQjz1vmZI', shopping: { ...readShopping(state), receipts: [] } };
 }
+// Keep product details as long as an item or a permanent list entry references them.
+function pruneRemovedProducts(state) {
+    const referenced = new Set(state.defaultProductIds);
+    for (const item of state.items)
+        referenced.add(item.productId);
+    state.products = state.products.filter(product => !product.catalogRemoved || referenced.has(product.id));
+}
 function editShopping(source, action, actor, now) {
     shoppingCheck(family.includes(actor), 'יש לבחור פרופיל.', 401);
     shoppingCheck(typeof action.mutationId === 'string' && /^[a-zA-Z0-9-]{8,80}$/.test(action.mutationId), 'מזהה פעולה לא תקין.');
@@ -3804,6 +3811,7 @@ function editShopping(source, action, actor, now) {
         if (action.type === 'shopping_default_remove') {
             const ids = new Set(s.products.filter(p => shoppingName(p.name) === key).map(p => p.id));
             s.defaultProductIds = s.defaultProductIds.filter(id => !ids.has(id));
+            pruneRemovedProducts(s);
         }
         else {
             shoppingCheck(Object.prototype.hasOwnProperty.call(allShoppingCategories(s), action.category || ''), 'יש לבחור קטגוריה.');
@@ -3821,6 +3829,8 @@ function editShopping(source, action, actor, now) {
     }
     else if (action.type === 'shopping_add') {
         let product = s.products.find(p => p.id === action.productId);
+        if (action.productId)
+            shoppingCheck(product && !product.catalogRemoved, 'המוצר אינו במאגר. יש לרענן את הרשימה.');
         const existing = product || s.products.find(p => typeof action.name === 'string' && shoppingName(p.name) === shoppingName(action.name));
         if (action.skipExisting && existing && s.items.some(item => item.productId === existing.id))
             return s;
@@ -3837,6 +3847,10 @@ function editShopping(source, action, actor, now) {
             }
             else if (action.rememberCategory === true)
                 product.category = action.category;
+            // Manual additions and photo imports learn the product again. Adding a saved
+            // permanent-list entry uses skipExisting and leaves its catalog status intact.
+            if (!action.skipExisting)
+                delete product.catalogRemoved;
         }
         shoppingCheck(product, 'המוצר אינו במאגר. יש לרענן את הרשימה.');
         shoppingCheck(action.quantity === undefined || typeof action.quantity === 'string' && action.quantity.length <= SHOPPING_QUANTITY_MAX_LENGTH, 'כמות ארוכה מדי — עד 60 תווים.');
@@ -3881,11 +3895,21 @@ function editShopping(source, action, actor, now) {
             shoppingCheck(typeof action.bought === 'boolean', 'סימון קנייה לא תקין.');
             Object.assign(item, { bought: action.bought, updated_by: actor, updated_at: now });
         }
-        else
+        else {
             s.items = s.items.filter(i => i.productId !== action.productId);
+            pruneRemovedProducts(s);
+        }
     }
-    else if (action.type === 'shopping_clear_bought')
+    else if (action.type === 'shopping_clear_bought') {
         s.items = s.items.filter(i => !i.bought);
+        pruneRemovedProducts(s);
+    }
+    else if (action.type === 'shopping_catalog_remove') {
+        const product = s.products.find(p => p.id === action.productId);
+        shoppingCheck(product && !product.catalogRemoved, 'המוצר כבר הוסר מהמאגר.', 409);
+        product.catalogRemoved = true;
+        pruneRemovedProducts(s);
+    }
     else if (action.type === 'shopping_recategorize') {
         const product = s.products.find(p => p.id === action.productId);
         shoppingCheck(product, 'המוצר אינו במאגר.');
@@ -3951,6 +3975,7 @@ function clearWeeklyBought(state, now) {
     });
     if (shopping.items.length === state.shopping.items.length)
         return false;
+    pruneRemovedProducts(shopping);
     shopping.revision++;
     state.shopping = shopping;
     state.shopping_bought_cleared_through = cutoff;
