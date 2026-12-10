@@ -142,6 +142,23 @@ test('the Google frontend bridge saves note edits and shares them with another p
  assert.equal(pages('אבא','GET').body.shopping.items[0].note,'לקפה של שבת');
 });
 
+test('quantity edits via Google update only the quantity and can clear it',()=>{
+ const h=bridge(state());
+ const post=(fields,actor='נעה')=>h.pages({resource:'shopping',method:'POST',actor,action:action(h.live(),fields)});
+ const added=post({type:'shopping_add',name:'שמנת מתוקה',category:'dairy',quantity:'1',note:'לקינוח'});
+ assert.equal(added.status,200);
+ const {productId}=added.body.snapshot.shopping.items[0];
+ assert.equal(post({type:'shopping_toggle',productId,bought:true},'אבא').status,200);
+ const original=structuredClone(h.live().shopping);
+ assert.equal(post({type:'shopping_quantity',productId,quantity:' 2 קרטונים '}).status,200);
+ assert.deepEqual(h.live().shopping.items,[{...original.items[0],quantity:'2 קרטונים'}]);
+ assert.deepEqual(h.live().shopping.products,original.products);
+ assert.equal(post({type:'shopping_quantity',productId,quantity:''}).status,200);
+ assert.deepEqual(h.live().shopping.items,[{...original.items[0],quantity:''}]);
+ assert.equal(post({type:'shopping_quantity',productId,quantity:'x'.repeat(61)}).status,400);
+ assert.equal(post({type:'shopping_quantity',productId:'missing',quantity:'1'}).status,400);
+ assert.deepEqual(h.live().shopping.items,[{...original.items[0],quantity:''}]);
+});
 test('shopping proxy forwards identity and action to the existing Drive bridge only',async()=>{
  const h=bridge(state()),config={TIKO_BRIDGE_URL:'https://script.google.com/macros/s/test/exec',TIKO_BRIDGE_TOKEN:'t'.repeat(48)};let calls=0;
  const transport=async(url,options)=>{calls++;assert.equal(url,config.TIKO_BRIDGE_URL);return Response.json(h.post(JSON.parse(options.body)));};
