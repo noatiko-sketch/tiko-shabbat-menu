@@ -116,7 +116,7 @@ export async function postMenu(request:Request,db:D1Database){try{
  }
  commands.push(db.prepare('INSERT INTO activity (id,saturday,actor,description,created_at) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),action.saturday,name,action.type==='catalog_remove'?`הוסרה מהמאגר: ${action.oldName}`:action.type.startsWith('category')?'עודכנו קטגוריות המאגר':`עודכנה במאגר: ${action.dish?.name}`,now));await db.batch(commands);return json({detail:'המאגר עודכן.',snapshot:await snapshot(db,action.saturday)});
  }
- if(!['generate','replace','remove','add','approve','move','set_meal_type'].includes(action.type))return json({detail:'פעולה לא מוכרת.'},400);
+ if(!['generate','replace','rename','remove','add','approve','move','set_meal_type'].includes(action.type))return json({detail:'פעולה לא מוכרת.'},400);
  if(action.revision!==stored.revision)return json({detail:'התפריט עודכן ממקום אחר. יש לרענן לפני השמירה.'},409);
  let next:Menu;
  if(action.type==='generate'){
@@ -130,7 +130,7 @@ export async function postMenu(request:Request,db:D1Database){try{
  const guardArgs=[action.saturday,stored.revision+1,JSON.stringify(next)];
  if(action.type==='remove'&&action.removeFromCatalog&&oldDish){commands.push(db.prepare(`INSERT OR IGNORE INTO excluded_dishes (name) SELECT ? WHERE ${guard}`).bind(normalized(oldDish.name),...guardArgs),db.prepare(`DELETE FROM catalog WHERE name=? AND ${guard}`).bind(oldDish.name,...guardArgs));}
  if(action.dish){commands.push(db.prepare(`INSERT INTO catalog (name,category,diet,updated_by,updated_at) SELECT ?,?,?,?,? WHERE ${guard} ON CONFLICT(name) DO UPDATE SET category=excluded.category,diet=excluded.diet,updated_by=excluded.updated_by,updated_at=excluded.updated_at`).bind(action.dish.name,action.dish.category,inferDiet(action.dish.name),name,now,...guardArgs),db.prepare(`DELETE FROM excluded_dishes WHERE name=? AND ${guard}`).bind(normalized(action.dish.name),...guardArgs));}
- const description=action.type==='remove'?`הוסרה מהתפריט: ${oldDish?.name}`:action.type==='move'?'עודכן סדר המנות':action.type==='set_meal_type'?'עודכן סוג הארוחה':action.type==='generate'?'נבנתה הצעת תפריט':action.type==='approve'?'התפריט נשמר בהיסטוריה':`עודכנה מנה: ${action.dish?.name}`;
+ const description=action.type==='remove'?`הוסרה מהתפריט: ${oldDish?.name}`:action.type==='move'?'עודכן סדר המנות':action.type==='set_meal_type'?'עודכן סוג הארוחה':action.type==='generate'?'נבנתה הצעת תפריט':action.type==='approve'?'התפריט נשמר בהיסטוריה':`עודכנה מנה: ${action.type==='rename'?action.name:action.dish?.name}`;
  commands.push(db.prepare(`INSERT INTO activity (id,saturday,actor,description,created_at) SELECT ?,?,?,?,? WHERE ${guard}`).bind(crypto.randomUUID(),action.saturday,name,description,now,...guardArgs));
  const results=await db.batch(commands);if(results[1].meta.changes!==1)return json({detail:'התפריט השתנה. יש לרענן ולנסות שוב.'},409);
  return json({detail:'השינוי נשמר.',snapshot:await snapshot(db,action.saturday)});

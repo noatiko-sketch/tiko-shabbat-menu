@@ -1,9 +1,9 @@
 import {recipeUrl} from './recipe-url.ts';
-import { family,inferCategory,type MealType } from './family.ts';
+import { family,inferCategory,inferDiet,mealAllows,type MealType } from './family.ts';
 export type Dish = { name: string; category: string; category_explicit?: true; updated_by?: string; updated_at?: string; prepared_by?: string; recipe_url?: string };
 export type Meal = { date: string; dishes: (Dish | null)[]; slot_categories?: string[]; manual_order?: boolean; meal_type?: MealType };
 export type Menu = { saturday: string; week: 1 | 2 | 3; friday: Meal; lunch: Meal; sent?: boolean; approved?: boolean; approved_at?: string; layout_version?: number };
-export type Action = { compact?: boolean; viewed?: boolean; catalogRevision?: number; mutationId?: string; toIndex?: number; targetSaturday?: string; targetMeal?: 'friday'|'lunch'; responsible?: string; mealType?: MealType; type: 'set_meal_type' | 'transfer' | 'assign' | 'generate' | 'replace' | 'remove' | 'add' | 'approve' | 'move' | 'seen' | 'family_approve' | 'family_unapprove' | 'archive_completed' | 'catalog_save' | 'catalog_remove' | 'category_save' | 'category_remove'; saturday: string; meal?: 'friday' | 'lunch'; index?: number; dish?: Dish; removeFromCatalog?: boolean; category?: string; revision?: number; actor?: string; diet?: string; oldName?: string; id?: string; label?: string };
+export type Action = { compact?: boolean; viewed?: boolean; catalogRevision?: number; mutationId?: string; toIndex?: number; targetSaturday?: string; targetMeal?: 'friday'|'lunch'; responsible?: string; mealType?: MealType; type: 'set_meal_type' | 'transfer' | 'assign' | 'generate' | 'replace' | 'rename' | 'remove' | 'add' | 'approve' | 'move' | 'seen' | 'family_approve' | 'family_unapprove' | 'archive_completed' | 'catalog_save' | 'catalog_remove' | 'category_save' | 'category_remove'; saturday: string; meal?: 'friday' | 'lunch'; index?: number; dish?: Dish; removeFromCatalog?: boolean; category?: string; revision?: number; actor?: string; diet?: string; oldName?: string; name?: string; id?: string; label?: string };
 export const categories = { friday: ['soup','salad','salad','baked','pasta','pastry','dessert'], lunch: ['salad','salad','baked','main','side','dessert'] };
 export function addDays(day: string, amount: number) {
   const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + amount); return d.toISOString().slice(0,10);
@@ -55,6 +55,16 @@ export function editMenu(source: Menu, action: Action): Menu {
   }
   const index = action.type === 'add' ? meal.dishes.length : action.index;
   if (!Number.isInteger(index) || index === undefined || index < 0 || index >= meal.dishes.length + (action.type === 'add' ? 1 : 0)) throw Error('מיקום מנה לא תקין.');
+  if (action.type === 'rename') {
+    const dish = meal.dishes[index];
+    if (!dish || dish.name !== action.oldName) throw Error('המנה השתנתה. יש לפתוח מחדש את העריכה.');
+    const name = typeof action.name === 'string' ? action.name.trim() : '';
+    if (!name || name.length > 100) throw Error('יש לכתוב שם מנה עד 100 תווים.');
+    if (!mealAllows(inferDiet(name),action.meal,menu.week,meal.meal_type)) throw Error('המנה אינה מתאימה לארוחה בשרית או חלבית.');
+    meal.dishes[index] = {...dish,name,updated_by:action.actor,updated_at:new Date().toISOString()};
+    menu.approved = false; delete menu.approved_at;
+    return menu;
+  }
   if (action.type === 'add' && meal.dishes.length >= 20) throw Error('אפשר להוסיף עד 20 מנות לארוחה.');
   meal.slot_categories ||= meal.dishes.map((d,i)=>d?.category || categories[action.meal!][i] || 'extra');
   if (action.type === 'remove') {

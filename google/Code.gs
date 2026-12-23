@@ -64,7 +64,7 @@ function pagesRequest(request,code,session){
   }
   if(request.resource==='shopping'){
    if(request.method==='GET')action.type='shopping_snapshot';
-   if(!['shopping_snapshot','shopping_category_add','shopping_add','shopping_note','shopping_quantity','shopping_toggle','shopping_remove','shopping_catalog_remove','shopping_clear_bought','shopping_recategorize','shopping_import','shopping_default_save','shopping_default_remove'].includes(action.type))throw {status:400,message:'פעולת קניות לא מוכרת.'};
+   if(!['shopping_snapshot','shopping_category_add','shopping_add','shopping_note','shopping_rename','shopping_quantity','shopping_toggle','shopping_remove','shopping_catalog_remove','shopping_clear_bought','shopping_recategorize','shopping_import','shopping_default_save','shopping_default_remove'].includes(action.type))throw {status:400,message:'פעולת קניות לא מוכרת.'};
    return {status:200,body:shoppingRequest_(action)};
   }
   if(request.resource!=='menu')throw {status:400,message:'פעולה לא מוכרת.'};
@@ -3349,6 +3349,20 @@ function editMenu(source, action) {
     const index = action.type === 'add' ? meal.dishes.length : action.index;
     if (!Number.isInteger(index) || index === undefined || index < 0 || index >= meal.dishes.length + (action.type === 'add' ? 1 : 0))
         throw Error('מיקום מנה לא תקין.');
+    if (action.type === 'rename') {
+        const dish = meal.dishes[index];
+        if (!dish || dish.name !== action.oldName)
+            throw Error('המנה השתנתה. יש לפתוח מחדש את העריכה.');
+        const name = typeof action.name === 'string' ? action.name.trim() : '';
+        if (!name || name.length > 100)
+            throw Error('יש לכתוב שם מנה עד 100 תווים.');
+        if (!mealAllows(inferDiet(name), action.meal, menu.week, meal.meal_type))
+            throw Error('המנה אינה מתאימה לארוחה בשרית או חלבית.');
+        meal.dishes[index] = { ...dish, name, updated_by: action.actor, updated_at: new Date().toISOString() };
+        menu.approved = false;
+        delete menu.approved_at;
+        return menu;
+    }
     if (action.type === 'add' && meal.dishes.length >= 20)
         throw Error('אפשר להוסיף עד 20 מנות לארוחה.');
     meal.slot_categories || (meal.slot_categories = meal.dishes.map((d, i) => d?.category || categories[action.meal][i] || 'extra'));
@@ -3586,7 +3600,7 @@ function driveAction(original, action, actor, ctx) {
         s.recent_mutations = [...(s.recent_mutations || []), { id: a.mutationId, actor }].slice(-80);
     } return { state: s, changed: true, response: { detail: a.type === 'seen' ? '' : a.type === 'family_approve' ? 'סימנת שאהבת את התפריט.' : 'השינוי נשמר.', snapshot: driveSnapshot(s, day, ctx, a.compact) } }; };
     const bumpCatalog = () => { s.catalog_revision = Number(s.catalog_revision || 0) + 1; };
-    const allowed = ['archive_completed', 'transfer', 'assign', 'set_meal_type', 'seen', 'family_unapprove', 'family_approve', 'approve', 'generate', 'move', 'add', 'replace', 'remove', 'catalog_save', 'catalog_remove', 'category_save', 'category_remove'];
+    const allowed = ['archive_completed', 'transfer', 'assign', 'set_meal_type', 'seen', 'family_unapprove', 'family_approve', 'approve', 'generate', 'move', 'add', 'replace', 'rename', 'remove', 'catalog_save', 'catalog_remove', 'category_save', 'category_remove'];
     check(allowed.includes(a.type), 'פעולה לא מוכרת.');
     if (a.type === 'archive_completed') {
         const count = archiveCompletedShabbats(s, ctx);
@@ -3754,6 +3768,7 @@ const shoppingCategories = {
     produce: 'ירקות ופירות', cleaning: 'מוצרי ניקוי', legumes: 'קטניות', cereal: 'דגני בוקר',
     dairy: 'מוצרי חלב', fresh: 'דגים, בשר ועוף טריים', water: 'מים', frozen: 'קפואים', canned: 'שימורים', general: 'כללי',
 };
+const SHOPPING_NAME_MAX_LENGTH = 100;
 const SHOPPING_NOTE_MAX_LENGTH = 300;
 const SHOPPING_QUANTITY_MAX_LENGTH = 60;
 const allShoppingCategories = (state) => ({ ...shoppingCategories, ...state?.categories });
@@ -3869,6 +3884,15 @@ function editShopping(source, action, actor, now) {
             shoppingCheck(s.items.length < 500, 'אפשר להוסיף עד 500 מוצרים לרשימה.');
             s.items.push({ productId: product.id, quantity, ...(action.note?.trim() ? { note: action.note.trim() } : {}), bought: false, added_by: actor, updated_by: actor, updated_at: now });
         }
+    }
+    else if (action.type === 'shopping_rename') {
+        const product = s.products.find(p => p.id === action.productId);
+        shoppingCheck(product && s.items.some(item => item.productId === product.id), 'המוצר כבר הוסר מהרשימה.');
+        const name = typeof action.name === 'string' ? action.name.replace(/\s+/g, ' ').trim() : '';
+        shoppingCheck(name.length > 0 && name.length <= SHOPPING_NAME_MAX_LENGTH, 'יש לכתוב שם מוצר עד 100 תווים.');
+        const key = shoppingName(name);
+        shoppingCheck(!s.products.some(p => p.id !== product.id && shoppingName(p.name) === key), 'כבר קיים מוצר בשם הזה.');
+        product.name = name;
     }
     else if (action.type === 'shopping_note') {
         const item = s.items.find(i => i.productId === action.productId);

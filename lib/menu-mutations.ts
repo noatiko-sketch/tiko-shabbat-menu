@@ -26,7 +26,7 @@ export class MenuMutations<S extends Snapshot> {
  private visible():S{let visible=this.confirmed!;for(const {action} of this.tasks)visible=projectAction(visible,action);return visible;}
  private notify(){
   if(this.confirmed)this.publish(this.visible());
-  this.status(this.tasks.length>0,false);
+  this.status(this.tasks.length>0,this.tasks.some(task=>task.action.type==='rename'));
  }
  private async drain(){
   while(this.tasks.length){

@@ -5,14 +5,14 @@ import {apiFetch} from '@/lib/google-transport';
 import {useAppBack} from '@/components/app-back';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {ListPlus,Check,ChevronDown,CircleHelp,LoaderCircle,MessageSquare,Pencil,Plus,Search,ShoppingCart,Trash2,X} from 'lucide-react';
-import {allShoppingCategories,SHOPPING_NOTE_MAX_LENGTH,SHOPPING_QUANTITY_MAX_LENGTH,shoppingName,type ShoppingAction,type ShoppingCategory,type ShoppingProduct,type ShoppingSnapshot} from '@/lib/shopping';
+import {allShoppingCategories,SHOPPING_NAME_MAX_LENGTH,SHOPPING_NOTE_MAX_LENGTH,SHOPPING_QUANTITY_MAX_LENGTH,shoppingName,type ShoppingAction,type ShoppingCategory,type ShoppingProduct,type ShoppingSnapshot} from '@/lib/shopping';
 import {confirmShoppingAddition} from '@/lib/shopping-addition';
 import {ALL_SHOPPING_PRODUCTS,shoppingCategoryProducts} from '@/lib/shopping-category-products';
 import {ShoppingPhotoImport} from '@/components/shopping-photo-import';
 import {ShoppingDefaults} from '@/components/shopping-defaults';
 import {ShoppingMutations,acceptShoppingMutation} from '@/lib/shopping-mutations';
 
-type ItemEditor={productId:string;field:'note'|'quantity';original:string;value:string};
+type ItemEditor={productId:string;field:'note'|'quantity'|'name';original:string;value:string};
 
 export function ShoppingList({person,onSavingChange}:{person:string;onSavingChange:(saving:boolean)=>void}){
  const [snapshot,setSnapshot]=useState<ShoppingSnapshot|null>(null),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState('');
@@ -78,15 +78,19 @@ export function ShoppingList({person,onSavingChange}:{person:string;onSavingChan
  const saveItem=async(value:string)=>{
   if(!itemEditor||savingItem)return;
   const {productId,field,original}=itemEditor;
-  const current=snapshotRef.current?.shopping.items.find(item=>item.productId===productId);
-  if(!current||(current[field]||'')!==original){
+  const shopping=snapshotRef.current?.shopping;
+  const current=shopping?.items.find(item=>item.productId===productId);
+  const currentValue=field==='name'?shopping?.products.find(product=>product.id===productId)?.name:current?.[field];
+  if(!current||(currentValue||'')!==original){
    setError('המוצר או הערך השתנו. יש לפתוח מחדש את העריכה.');
    return;
   }
   setSavingItem(true);
-  const ok=await act(field==='note'
-   ?{type:'shopping_note',productId,note:value}
-   :{type:'shopping_quantity',productId,quantity:value});
+  const ok=await act(field==='name'
+   ?{type:'shopping_rename',productId,name:value}
+   :field==='note'
+    ?{type:'shopping_note',productId,note:value}
+    :{type:'shopping_quantity',productId,quantity:value});
   if(mounted.current){
    if(ok)setItemEditor(null);
    setSavingItem(false);
@@ -136,25 +140,30 @@ export function ShoppingList({person,onSavingChange}:{person:string;onSavingChan
    onClick={()=>toggleItemEditor(product.id,'note',item.note||'')}
   ><MessageSquare size={18}/></button>
   <button
-   className="shopping-remove" type="button" title="עריכת כמות וקטגוריה"
-   aria-label={`עריכת כמות וקטגוריה של ${product.name}`}
-   aria-expanded={itemEditor?.productId===product.id&&itemEditor.field==='quantity'}
+   className="shopping-remove" type="button" title="עריכת שם, כמות וקטגוריה"
+   aria-label={`עריכת שם, כמות וקטגוריה של ${product.name}`}
+   aria-expanded={itemEditor?.productId===product.id&&itemEditor.field!=='note'}
    disabled={savingItem}
-   onClick={()=>toggleItemEditor(product.id,'quantity',item.quantity||'')}
+   onClick={()=>{if(itemEditor?.productId===product.id&&itemEditor.field==='name')setItemEditor(null);else toggleItemEditor(product.id,'quantity',item.quantity||'');}}
   ><Pencil size={16}/></button>
   <button className="shopping-remove" type="button" title="הסרה מרשימת הקניות" aria-label={`הסרת ${product.name} מהרשימה`} onClick={()=>void act({type:'shopping_remove',productId:product.id})}><X size={17}/></button>
   {defaultButton(product)}
   {itemEditor?.productId===product.id&&<div className="shopping-item-editor">
+   {itemEditor.field==='quantity'&&<div className="shopping-item-editor-actions">
+    <button type="button" disabled={savingItem||itemEditor.value.trim()!==itemEditor.original} onClick={()=>toggleItemEditor(product.id,'name',product.name)}>שינוי שם המוצר</button>
+   </div>}
    <form className="shopping-form" key={itemEditor.field} onSubmit={event=>{event.preventDefault();void saveItem(itemEditor.value);}}>
     {itemEditor.field==='note'?<label>הערה ל{product.name}
      <textarea autoFocus dir="auto" rows={2} value={itemEditor.value} maxLength={SHOPPING_NOTE_MAX_LENGTH} disabled={savingItem}
       onChange={event=>setItemEditor({...itemEditor,value:event.target.value})}/>
-    </label>:<label>כמות של {product.name}
-     <input autoFocus dir="auto" value={itemEditor.value} maxLength={SHOPPING_QUANTITY_MAX_LENGTH} disabled={savingItem}
+    </label>:<label>{itemEditor.field==='name'?'שם המוצר':`כמות של ${product.name}`}
+     <input autoFocus dir="auto" value={itemEditor.value} required={itemEditor.field==='name'}
+      maxLength={itemEditor.field==='name'?SHOPPING_NAME_MAX_LENGTH:SHOPPING_QUANTITY_MAX_LENGTH} disabled={savingItem}
       onChange={event=>setItemEditor({...itemEditor,value:event.target.value})}/>
     </label>}
+    {itemEditor.field==='name'&&<small>השם יתעדכן גם במאגר המוצרים וברשימה הקבועה אם המוצר נמצא בה.</small>}
     <div className="shopping-item-editor-actions">
-     <button type="submit" disabled={savingItem||itemEditor.value.trim()===itemEditor.original}>שמירה</button>
+     <button type="submit" disabled={savingItem||itemEditor.value.trim()===itemEditor.original||itemEditor.field==='name'&&!itemEditor.value.trim()}>שמירה</button>
      {itemEditor.field==='note'&&item.note&&<button type="button" disabled={savingItem} onClick={()=>void saveItem('')}>מחיקת הערה</button>}
      <button type="button" disabled={savingItem} onClick={()=>setItemEditor(null)}>ביטול</button>
     </div>
