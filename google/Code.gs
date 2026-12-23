@@ -64,7 +64,7 @@ function pagesRequest(request,code,session){
   }
   if(request.resource==='shopping'){
    if(request.method==='GET')action.type='shopping_snapshot';
-   if(!['shopping_snapshot','shopping_category_add','shopping_add','shopping_note','shopping_quantity','shopping_toggle','shopping_remove','shopping_catalog_remove','shopping_clear_bought','shopping_recategorize','shopping_import','shopping_default_save','shopping_default_remove'].includes(action.type))throw {status:400,message:'פעולת קניות לא מוכרת.'};
+   if(!['shopping_snapshot','shopping_category_add','shopping_add','shopping_note','shopping_rename','shopping_quantity','shopping_toggle','shopping_remove','shopping_catalog_remove','shopping_clear_bought','shopping_recategorize','shopping_import','shopping_default_save','shopping_default_remove'].includes(action.type))throw {status:400,message:'פעולת קניות לא מוכרת.'};
    return {status:200,body:shoppingRequest_(action)};
   }
   if(request.resource!=='menu')throw {status:400,message:'פעולה לא מוכרת.'};
@@ -237,7 +237,7 @@ var TikoPasskeys = (() => {
         verifyPasskeyAuthentication: () => verifyPasskeyAuthentication,
         verifyPasskeyRegistration: () => verifyPasskeyRegistration
     });
-    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_u64.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_u64.js
     var fromNumH = (n) => n / 2 ** 32 | 0;
     var fromNumL = (n) => n >>> 0;
     function setU64FromNum(view, byteOffset, n, isLE) {
@@ -246,7 +246,7 @@ var TikoPasskeys = (() => {
         view.setUint32(byteOffset, isLE ? l : h, isLE);
         view.setUint32(byteOffset + 4, isLE ? h : l, isLE);
     }
-    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/utils.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/utils.js
     function isBytes(a) {
         return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
     }
@@ -410,7 +410,7 @@ var TikoPasskeys = (() => {
         // Larger suffix values would need base-128 OID encoding and a different length byte.
         oid: Uint8Array.from([6, 9, 96, 134, 72, 1, 101, 3, 4, 2, suffix])
     });
-    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_md.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/_md.js
     function Chi(a, b, c) {
         return a & b ^ ~a & c;
     }
@@ -522,7 +522,7 @@ var TikoPasskeys = (() => {
         528734635,
         1541459225
     ]);
-    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/sha2.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/sha2.js
     var SHA256_K = /* @__PURE__ */ Uint32Array.from([
         1116352408,
         1899447441,
@@ -684,7 +684,7 @@ var TikoPasskeys = (() => {
     };
     var sha256 = /* @__PURE__ */ createHasher(() => new _SHA256(),
     /* @__PURE__ */ oidNist(1));
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/utils.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/utils.js
     function aarray(item, title, inner = () => {
     }) {
         if (!Array.isArray(item))
@@ -866,7 +866,7 @@ var TikoPasskeys = (() => {
         iter(fields, false);
         iter(optFields, true);
     }
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/modular.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/modular.js
     var _0n2 = /* @__PURE__ */ BigInt(0);
     var _1n2 = /* @__PURE__ */ BigInt(1);
     var _2n = /* @__PURE__ */ BigInt(2);
@@ -1315,7 +1315,7 @@ var TikoPasskeys = (() => {
         const reduced = mod(num, fieldOrder - _1n2) + _1n2;
         return isLE ? numberToBytesLE(reduced, fieldLen) : numberToBytesBE(reduced, fieldLen);
     }
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/curve.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/curve.js
     var _0n3 = /* @__PURE__ */ BigInt(0);
     var _1n3 = /* @__PURE__ */ BigInt(1);
     var _4n2 = /* @__PURE__ */ BigInt(4);
@@ -1703,7 +1703,7 @@ var TikoPasskeys = (() => {
             return { secretKey, publicKey: getPublicKey(secretKey) };
         };
     }
-    // node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/hmac.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+hashes@2.4.0/node_modules/@noble/hashes/hmac.js
     var _HMAC = class {
         constructor(hash, key) {
             __publicField(this, "oHash");
@@ -1779,7 +1779,7 @@ var TikoPasskeys = (() => {
         hmac_.create = (hash, key) => new _HMAC(hash, key);
         return hmac_;
     })();
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/der.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/der.js
     var _0n4 = /* @__PURE__ */ BigInt(0);
     var DERErr = class extends Error {
         constructor(m = "") {
@@ -1905,7 +1905,7 @@ var TikoPasskeys = (() => {
         Object.freeze(_DER._int);
         return Object.freeze(_DER);
     })();
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/weierstrass.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/abstract/weierstrass.js
     var divNearest = (num, den) => (num + (num >= 0 ? den : -den) / _2n2) / den;
     function _splitEndoScalar(k, basis, n) {
         aInRange("scalar", k, _0n5, n);
@@ -2746,7 +2746,7 @@ var TikoPasskeys = (() => {
             hash: hash_
         });
     }
-    // node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/nist.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@noble+curves@2.4.0/node_modules/@noble/curves/nist.js
     var p256_CURVE = /* @__PURE__ */ (() => ({
         p: BigInt("0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff"),
         n: BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551"),
@@ -2758,7 +2758,7 @@ var TikoPasskeys = (() => {
     }))();
     var p256_Point = /* @__PURE__ */ weierstrass(p256_CURVE);
     var p256 = /* @__PURE__ */ ecdsa(p256_Point, sha256);
-    // node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor_internal.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor_internal.js
     function decodeLength(data, argument, index) {
         if (argument < 24) {
             return [argument, 1];
@@ -2815,7 +2815,7 @@ var TikoPasskeys = (() => {
     var MAJOR_TYPE_MAP = 5;
     var MAJOR_TYPE_TAG = 6;
     var MAJOR_TYPE_SIMPLE_OR_FLOAT = 7;
-    // node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor.js
+    // ../../e33de7a9f4c6/tiko-remove-catalog/node_modules/.pnpm/@levischuck+tiny-cbor@0.3.6/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor.js
     var CBORTag = class {
         /**
          * Wrap a value with a tag number.
@@ -3349,6 +3349,20 @@ function editMenu(source, action) {
     const index = action.type === 'add' ? meal.dishes.length : action.index;
     if (!Number.isInteger(index) || index === undefined || index < 0 || index >= meal.dishes.length + (action.type === 'add' ? 1 : 0))
         throw Error('מיקום מנה לא תקין.');
+    if (action.type === 'rename') {
+        const dish = meal.dishes[index];
+        if (!dish || dish.name !== action.oldName)
+            throw Error('המנה השתנתה. יש לפתוח מחדש את העריכה.');
+        const name = typeof action.name === 'string' ? action.name.trim() : '';
+        if (!name || name.length > 100)
+            throw Error('יש לכתוב שם מנה עד 100 תווים.');
+        if (!mealAllows(inferDiet(name), action.meal, menu.week, meal.meal_type))
+            throw Error('המנה אינה מתאימה לארוחה בשרית או חלבית.');
+        meal.dishes[index] = { ...dish, name, updated_by: action.actor, updated_at: new Date().toISOString() };
+        menu.approved = false;
+        delete menu.approved_at;
+        return menu;
+    }
     if (action.type === 'add' && meal.dishes.length >= 20)
         throw Error('אפשר להוסיף עד 20 מנות לארוחה.');
     meal.slot_categories || (meal.slot_categories = meal.dishes.map((d, i) => d?.category || categories[action.meal][i] || 'extra'));
@@ -3586,7 +3600,7 @@ function driveAction(original, action, actor, ctx) {
         s.recent_mutations = [...(s.recent_mutations || []), { id: a.mutationId, actor }].slice(-80);
     } return { state: s, changed: true, response: { detail: a.type === 'seen' ? '' : a.type === 'family_approve' ? 'סימנת שאהבת את התפריט.' : 'השינוי נשמר.', snapshot: driveSnapshot(s, day, ctx, a.compact) } }; };
     const bumpCatalog = () => { s.catalog_revision = Number(s.catalog_revision || 0) + 1; };
-    const allowed = ['archive_completed', 'transfer', 'assign', 'set_meal_type', 'seen', 'family_unapprove', 'family_approve', 'approve', 'generate', 'move', 'add', 'replace', 'remove', 'catalog_save', 'catalog_remove', 'category_save', 'category_remove'];
+    const allowed = ['archive_completed', 'transfer', 'assign', 'set_meal_type', 'seen', 'family_unapprove', 'family_approve', 'approve', 'generate', 'move', 'add', 'replace', 'rename', 'remove', 'catalog_save', 'catalog_remove', 'category_save', 'category_remove'];
     check(allowed.includes(a.type), 'פעולה לא מוכרת.');
     if (a.type === 'archive_completed') {
         const count = archiveCompletedShabbats(s, ctx);
@@ -3754,6 +3768,7 @@ const shoppingCategories = {
     produce: 'ירקות ופירות', cleaning: 'מוצרי ניקוי', legumes: 'קטניות', cereal: 'דגני בוקר',
     dairy: 'מוצרי חלב', fresh: 'דגים, בשר ועוף טריים', water: 'מים', frozen: 'קפואים', canned: 'שימורים', general: 'כללי',
 };
+const SHOPPING_NAME_MAX_LENGTH = 100;
 const SHOPPING_NOTE_MAX_LENGTH = 300;
 const SHOPPING_QUANTITY_MAX_LENGTH = 60;
 const allShoppingCategories = (state) => ({ ...shoppingCategories, ...state?.categories });
@@ -3869,6 +3884,15 @@ function editShopping(source, action, actor, now) {
             shoppingCheck(s.items.length < 500, 'אפשר להוסיף עד 500 מוצרים לרשימה.');
             s.items.push({ productId: product.id, quantity, ...(action.note?.trim() ? { note: action.note.trim() } : {}), bought: false, added_by: actor, updated_by: actor, updated_at: now });
         }
+    }
+    else if (action.type === 'shopping_rename') {
+        const product = s.products.find(p => p.id === action.productId);
+        shoppingCheck(product && s.items.some(item => item.productId === product.id), 'המוצר כבר הוסר מהרשימה.');
+        const name = typeof action.name === 'string' ? action.name.replace(/\s+/g, ' ').trim() : '';
+        shoppingCheck(name.length > 0 && name.length <= SHOPPING_NAME_MAX_LENGTH, 'יש לכתוב שם מוצר עד 100 תווים.');
+        const key = shoppingName(name);
+        shoppingCheck(!s.products.some(p => p.id !== product.id && shoppingName(p.name) === key), 'כבר קיים מוצר בשם הזה.');
+        product.name = name;
     }
     else if (action.type === 'shopping_note') {
         const item = s.items.find(i => i.productId === action.productId);

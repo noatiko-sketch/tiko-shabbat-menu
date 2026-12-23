@@ -79,7 +79,7 @@ function MenuHome(){
     if(!r.ok||!result.snapshot)throw Error(t(result.detail||'השמירה נכשלה.'));
     return result.snapshot;
    });
-   if(action.type==='category_save'){await completion;return true;}
+   if(action.type==='category_save'||action.type==='rename'){await completion;return true;}
    if(feedback)setCelebration({...feedback,id:requestAction.mutationId});
    else setMessage('שומרים…');
    void completion.catch(error=>{
@@ -122,7 +122,7 @@ function MenuHome(){
   const typeLabel=mealType(kind,week,selectedType)==='dairy'?'חלבית':'בשרית';
   const unavailableReason=(choice:Dish)=>mealAllows(inferDiet(choice.name),kind,week,selectedType)
    ? undefined : `לא מתאימה לארוחה ${typeLabel}`;
-  return <DishEditor onCreateCategory={(id,label)=>act({type:'category_save',saturday:current!.saturday,id,label})} adding={adding} categories={categoryLabels} key={`${kind}:${index}:${adding}`} current={dish} slotCategory={category} candidates={adding?catalog:dishCandidates(catalog,kind,week,category,selectedType)} unavailableReason={adding?unavailableReason:undefined} onRemove={!adding&&current?.[kind].dishes[index]?()=>{setRemove({meal:kind,index});}:undefined} transfer={!adding&&current?(dirty:boolean,responsible:string)=><DishTransfer disabled={dirty} saturday={current.saturday} meal={kind} onTransfer={async(targetSaturday,targetMeal)=>{const ok=await act({type:'transfer',saturday:current.saturday,meal:kind,index,targetSaturday,targetMeal,responsible});if(ok)setEditing(null);return ok;}}/>:undefined} busy={busy} error={formError} onCancel={closeEditor} onSave={async(dish,responsible)=>{if(!current)return;const unchanged=!adding&&current[kind].dishes[index]?.name===dish.name&&current[kind].dishes[index]?.category===dish.category&&(current[kind].dishes[index]?.recipe_url||'')===(dish.recipe_url||'');if(await act({type:unchanged?'assign':adding?'add':'replace',saturday:current.saturday,meal:kind,index,dish,responsible}))setEditing(null);}}/>;
+  return <DishEditor onCreateCategory={(id,label)=>act({type:'category_save',saturday:current!.saturday,id,label})} adding={adding} categories={categoryLabels} key={`${kind}:${index}:${adding}`} current={dish} slotCategory={category} candidates={adding?catalog:dishCandidates(catalog,kind,week,category,selectedType)} unavailableReason={adding?unavailableReason:undefined} onRemove={!adding&&current?.[kind].dishes[index]?()=>{setRemove({meal:kind,index});}:undefined} transfer={!adding&&current?(dirty:boolean,responsible:string)=><DishTransfer disabled={dirty} saturday={current.saturday} meal={kind} onTransfer={async(targetSaturday,targetMeal)=>{const ok=await act({type:'transfer',saturday:current.saturday,meal:kind,index,targetSaturday,targetMeal,responsible});if(ok)setEditing(null);return ok;}}/>:undefined} busy={busy} error={formError} onCancel={closeEditor} onRename={dish&&current?async name=>{if(await act({type:'rename',saturday:current.saturday,meal:kind,index,oldName:dish.name,name}))closeEditor();}:undefined} onSave={async(dish,responsible)=>{if(!current)return;const unchanged=!adding&&current[kind].dishes[index]?.name===dish.name&&current[kind].dishes[index]?.category===dish.category&&(current[kind].dishes[index]?.recipe_url||'')===(dish.recipe_url||'');if(await act({type:unchanged?'assign':adding?'add':'replace',saturday:current.saturday,meal:kind,index,dish,responsible}))setEditing(null);}}/>;
  };
  const navigate=(amount:number)=>{if(!pending.current)openView({tab,saturday:addDays(selectedSaturday,amount*7)});};
  const meal=(menu:Menu,kind:'friday'|'lunch')=>{

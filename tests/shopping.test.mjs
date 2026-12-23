@@ -210,3 +210,26 @@ test('existing menu mutations preserve the new shopping fields',()=>{
  const before=structuredClone(s.shopping),result=driveAction(s,{type:'add',saturday:ctx.upcoming,meal:'friday',dish:{name:'סלט חדש',category:'salad'},revision},'נעה',ctx);
  assert.deepEqual(result.state.shopping,before);
 });
+
+test('renaming a shopping item through Google keeps its identity, purchase details and permanent membership',()=>{
+ let initial=apply(state(),{type:'shopping_add',name:'שמנת מתקה',category:'dairy',quantity:'2',note:'לקינוח'});
+ const {productId}=initial.shopping.items[0];
+ initial=apply(initial,{type:'shopping_default_save',name:'שמנת מתקה',category:'dairy'});
+ initial=shoppingAction(initial,action(initial,{type:'shopping_toggle',productId,bought:true}),'נעה',new Date().toISOString()).state;
+ initial=add(initial,'חלב','dairy');
+ const h=bridge(initial);
+ const rename=action(initial,{type:'shopping_rename',productId,name:' שמנת  מתוקה '});
+ const post=fields=>h.pages({resource:'shopping',method:'POST',actor:'אבא',action:fields});
+ const result=post(rename);
+ assert.equal(result.status,200);
+ assert.deepEqual(h.live().shopping.products[0],{id:productId,category:'dairy',name:'שמנת מתוקה'});
+ assert.deepEqual(h.live().shopping.items,initial.shopping.items);
+ assert.deepEqual(h.live().shopping.defaultProductIds,[productId]);
+ assert.equal(post(rename).status,200);
+ assert.equal(h.counts.writes,1);
+ assert.equal(post({...rename,mutationId:'stale-rename'}).status,409);
+ for(const fields of [{name:' '},{name:' חלב '},{productId:'missing'}]){
+  assert.equal(post(action(h.live(),{type:'shopping_rename',productId,name:rename.name,...fields})).status,400);
+ }
+ assert.equal(h.counts.writes,1);
+});

@@ -50,3 +50,28 @@ test('manual category corrections persist after removal and are reused by the de
  s=editShopping(s,{type:'shopping_import',items:[choices.find(p=>p.name==='חלב'),choices.find(p=>p.name==='עגבניות')].map(p=>({...p,quantity:''})),mutationId:'bulk-defaults'},'נעה',ctx.now);
  assert.equal(s.items.length,2);assert.equal(s.revision,6);
 });
+
+test('renaming a menu dish preserves its details and changes only the selected occurrence',()=>{
+ const s=seed(),m=menu(),past=menu('2026-11-07');
+ m.lunch.dishes=[structuredClone(m.friday.dishes[0])];m.friday.slot_categories=['soup'];
+ s.menu_drafts[ctx.upcoming]=m;s.menu_drafts[past.saturday]=past;
+ const shot=driveSnapshot(s,ctx.upcoming,ctx);
+ const a={type:'rename',saturday:ctx.upcoming,meal:'friday',index:0,oldName:'מרק אפונה',name:' מרק אפונה ירוקה ',revision:shot.revision,actor:'נעה',mutationId:'rename-soup'};
+ const projected=projectAction(shot,a),result=driveAction(s,a,'נעה',ctx);
+ for(const current of [projected.current,result.response.snapshot.current]){
+  const {updated_by,updated_at,...dish}=current.friday.dishes[0];
+  assert.equal(updated_by,'נעה');assert.ok(updated_at);
+  assert.deepEqual(dish,{...m.friday.dishes[0],name:'מרק אפונה ירוקה'});
+  assert.deepEqual(current.friday.slot_categories,['soup']);
+  assert.deepEqual(current.lunch,m.lunch);
+ }
+ assert.deepEqual(result.state.menu_drafts[past.saturday],past);
+ assert.deepEqual(result.response.snapshot.catalog,shot.catalog);
+ assert.equal(result.response.snapshot.catalog_revision,shot.catalog_revision);
+ assert.equal(result.response.snapshot.revision,shot.revision+1);
+ assert.equal(driveAction(result.state,a,'נעה',ctx).changed,false);
+ for(const fields of [{name:'   '},{name:'מרק עוף'},{oldName:'מנה אחרת'},{revision:shot.revision+1}]){
+  assert.throws(()=>driveAction(s,{...a,...fields},'נעה',ctx));
+ }
+ assert.equal(s.menu_drafts[ctx.upcoming].friday.dishes[0].name,'מרק אפונה');
+});
